@@ -29,6 +29,9 @@ V levé části tabulky můžete zaškrtnout více uživatelů a použít hromad
 - **Zobrazit duplicity**: Rychlá akce, která vás přepne do vyhledávání všech osob se stejným jménem, abyste je mohli porovnat před sloučením.
 - **Poslat pozvánku**: Odešle e-mail s odkazem na nastavení hesla. Používejte u nových členů nebo při resetu přístupu.
 
+### Dočasné přihlášení za člena
+S oprávněním **Impersonace uživatelů** použijte akci **Impersonovat** v tabulce nebo vyhledávání v horní liště. Přepnutí vyžaduje odeslání tlačítkem v aplikaci; pouhé otevření adresy jej nespustí. Návrat k vlastnímu účtu provedete tlačítkem **Ukončit impersonaci** v banneru. Platí oprávnění cílového účtu, takže člen bez přístupu do administrace vidí pouze členskou sekci.
+
 ### Dopady a vazby
 Jakákoli změna stavu uživatele v této sekci má okamžitý řetězový vliv:
 

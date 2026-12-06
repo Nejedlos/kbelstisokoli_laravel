@@ -19,7 +19,7 @@ Doporučujeme vygenerovat náhodný řetězec, například pomocí:
 
 ## 2. Způsoby spouštění
 
-### 2.1 HTTP Endpoint (Doporučeno pro Webglobe)
+### 2.1 HTTP Endpoint
 
 Pokud hosting umožňuje nastavit Cron jako volání URL (HTTP GET), nastavte jej na následující adresu:
 
@@ -27,13 +27,19 @@ Pokud hosting umožňuje nastavit Cron jako volání URL (HTTP GET), nastavte je
 
 Interval spouštění nastavte na **každou minutu** (`* * * * *`).
 
+HTTP režim je výchozí. Hodí se pro prostředí, která mohou plánovač spouštět pouze přes URL. Požadavek zůstává otevřený, dokud běží naplánované úlohy v daném procesu. Jeho návratový kód popisuje spuštění plánovače. Výsledky jednotlivých úloh jsou v sekci **Logy úloh**. Aplikační log výkonu používá šablonu URL bez tokenu.
+
+Samostatný `cron-proxy.php` je volitelný. Přebírá `SCHEDULE_TOKEN` z prostředí PHP procesu. Při spuštění přes web vyžaduje samostatný `CRON_PROXY_TOKEN` v hlavičce `Authorization: Bearer …`. Proxy ověřuje certifikát cílového serveru a vypisuje pouze návratový stav. Pro nové nastavení preferujte přímý CLI cron.
+
 ### 2.2 Standardní CLI Cron
 
-Pokud máte přístup k SSH a standardnímu Cronu, použijte klasický příkaz:
+Na produkci používejte při dostupném systémovém cronu přímo PHP CLI. Dlouhé importy a databázová fronta pak nezabírají procesy PHP obsluhující členskou sekci a administraci. Pro nasazení s atomickými releasy odkazujte na `deploy/current`:
 
 ```bash
-* * * * * php /home/html/kbelstisokoli.cz/public_html/secret/artisan schedule:run >> /dev/null 2>&1
+* * * * * /usr/bin/php8.4 /home/html/kbelstisokoli.cz/public_html/secret/deploy/current/artisan schedule:run > /dev/null
 ```
+
+Ověřte v prostředí cronu dostupnost binárky `php8.4`, přístup k databázi, Redis a zápis do sdíleného úložiště pod účtem, který ji spouští. Při přechodu zastavte původní volání URL a nastavte `SCHEDULE_HTTP_ENABLED=false` v konfiguraci uvolňované verze. Platný HTTP požadavek pak dostane stav 204 bez spuštění úloh. Po přechodu ověřte nový heartbeat a úspěšný běh dynamických úloh.
 
 ## 3. Definice úloh
 
@@ -69,6 +75,10 @@ Každý běh úlohy z administrace (Dynamické úlohy) je logován do tabulky `c
 - **Doba trvání**: Jak dlouho úloha běžela.
 
 Pokud se dynamická úloha ukončí mimo vlastní příkaz (například timeoutem workeru), systém ji označí jako `Failed` a zapíše příčinu do stejného logu. Daná zpráva se z fronty neopakuje; další pokus provede až následující běh podle cron výrazu. Terminální hlášení „attempted too many times“, které pouze uzavírá už zaznamenané selhání této úlohy, se neposílá podruhé e-mailem. Skutečný timeout i chyby jiných úloh zůstávají v e-mailových alertech.
+
+Nenulový návratový kód Artisan příkazu se v administraci zobrazí jako chyba
+s výstupem příkazu. Databázová rezervace zprávy má nejméně 660 sekund, aby
+se zpráva neuvolnila pro druhý worker během desetiminutového importu.
 
 Před spuštěním databázových queue workerů se ověří dostupnost databáze. Při
 krátkém výpadku se worker v dané minutě bezpečně přeskočí a další plánovaný běh

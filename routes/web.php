@@ -101,9 +101,9 @@ Route::get('/feedback/snapshot/{token}', [FeedbackController::class, 'snapshot']
 Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/admin/users/search-ajax', [ImpersonateController::class, 'search'])
         ->name('admin.impersonate.search');
-    Route::get('/admin/impersonate/{userId}', [ImpersonateController::class, 'start'])
+    Route::post('/admin/impersonate/{userId}', [ImpersonateController::class, 'start'])
         ->name('admin.impersonate.start');
-    Route::get('/admin/impersonate-stop', [ImpersonateController::class, 'stop'])
+    Route::post('/admin/impersonate-stop', [ImpersonateController::class, 'stop'])
         ->name('admin.impersonate.stop');
 
     // Privátní data z feedbacku (pouze pro adminy)

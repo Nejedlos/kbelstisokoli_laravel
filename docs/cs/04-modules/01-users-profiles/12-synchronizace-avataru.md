@@ -33,6 +33,11 @@ php artisan sync:default-avatars --limit=100 --offset=200
 - **Filtrace:** Příkaz automaticky přeskakuje složky `thumbs/` a zpracovává pouze běžné formáty obrázků (`jpg`, `png`, `webp`).
 - **Metadata:** Vytváří záznamy v tabulce `media_assets` s `uploaded_by_id = null`, což v aplikaci indikuje systémový (výchozí) obsah.
 
+### Oprávnění k osobnímu avataru
+Člen může měnit a mazat vlastní avatar. Avatar jiného uživatele lze měnit pouze podle `UserPolicy::update` (oprávnění `manage_users`, včetně superadmina). Samotný přístup do administrace trenéra nebo redaktora toto právo neuděluje. Neexistující cílový účet se nenahrazuje aktuálně přihlášeným účtem. Při výběru obrázku z knihovny se vytvoří kopie; sdílený originál zůstává zachován.
+
+Oříznutý obrázek se znovu ověřuje na serveru i při přímém odeslání: pouze platné JPEG/PNG/WebP, maximálně 10 MB po dekódování a 4096 × 4096 bodů. Stejná pravidla platí pro osobní i systémový avatar; neplatná data nezmění původní fotografii. Dočasný soubor má unikátní název a po ukládání se uklidí i při chybě. Globální limit Livewire payloadu se touto opravou nemění.
+
 ## 4. Troubleshooting
 Pokud se synchronizace "zasekne" (často kolem 55 % při velkém množství souborů), je to obvykle způsobeno timeoutem serveru nebo PHP při generování konverzí (webp, thumb).
 

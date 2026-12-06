@@ -393,20 +393,25 @@ class TeamStatsService
     /**
      * Resolve a unique standing for the configured season, URL and exact team name.
      */
+    public function findOfficialStanding(ExternalTeamSeasonConfig $config): ?CompetitionStanding
+    {
+        $teamName = trim($config->team_name_in_source ?? '');
+        if (! $config->competition_url || $teamName === '') {
+            return null;
+        }
+
+        $matches = CompetitionStanding::where('season_id', $config->season_id)
+            ->where('competition_url', $config->competition_url)
+            ->get()
+            ->filter(fn (CompetitionStanding $standing) => $standing->competition_url === $config->competition_url && trim($standing->team_name) === $teamName);
+
+        return $matches->count() === 1 ? $matches->first() : null;
+    }
+
     protected function getOfficialTeamSummary(?ExternalTeamSeasonConfig $config): ?array
     {
         try {
-            $official = null;
-            $teamName = trim($config?->team_name_in_source ?? '');
-            if ($config?->competition_url && $teamName !== '') {
-                $matches = CompetitionStanding::where('season_id', $config->season_id)
-                    ->where('competition_url', $config->competition_url)
-                    ->get()
-                    ->filter(fn (CompetitionStanding $standing) => $standing->competition_url === $config->competition_url && trim($standing->team_name) === $teamName);
-                if ($matches->count() === 1) {
-                    $official = $matches->first()->only(['gp', 'w', 'l', 'score']);
-                }
-            }
+            $official = $config ? $this->findOfficialStanding($config)?->only(['gp', 'w', 'l', 'score']) : null;
             // Independent modes never inherit an unversioned historical header summary.
             if (! $official && $config?->is_enabled) {
                 $official = $config->metadata['official_standing'] ?? null;
@@ -590,7 +595,7 @@ class TeamStatsService
      * Pomocná metoda pro získání query builderu zápasů týmu v sezóně.
      * Kombinuje legacy team_id a relaci teams.
      */
-    protected function getTeamMatchesQuery(int $teamId, int $seasonId): Builder
+    public function getTeamMatchesQuery(int $teamId, int $seasonId): Builder
     {
         return BasketballMatch::where('season_id', $seasonId)
             ->where(function ($query) use ($teamId) {

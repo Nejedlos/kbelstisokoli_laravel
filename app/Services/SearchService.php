@@ -23,21 +23,11 @@ class SearchService
         }
 
         $locale = app()->getLocale();
-        $q = Str::lower($query);
-
         // Vyhledávání v DB s filtrováním sekce a jazyka
         $queryBuilder = AiDocument::query()
             ->where('locale', $locale)
-            ->whereIn('section', [$section, 'documentation'])
-            ->where('is_active', true);
-
-        // Použijeme LIKE vyhledávání, protože FULLTEXT na produkci (Webglobe) může chybět
-        // nebo nemusí správně fungovat nad JSON sloupci v MariaDB.
-        $queryBuilder->where(function ($w) use ($q) {
-            $w->where('title', 'LIKE', '%'.$q.'%')
-                ->orWhere('content', 'LIKE', '%'.$q.'%')
-                ->orWhere('keywords', 'LIKE', '%'.$q.'%');
-        });
+            ->visibleInSearch($section, auth()->user())
+            ->matchingText($query, ['title', 'content', 'keywords']);
         $results = $queryBuilder->orderByDesc('updated_at')->limit($limit)->get();
 
         return $results->map(function ($doc) {
@@ -78,7 +68,7 @@ class SearchService
             'frontend.resource' => __('search.types.page'),
             'documentation.resource' => __('search.types.documentation'),
             'admin.resource' => __('search.types.admin'),
-            'member.resource' => __('search.types.member'),
+            'member.navigation' => __('search.types.member'),
             default => __('search.types.general'),
         };
     }

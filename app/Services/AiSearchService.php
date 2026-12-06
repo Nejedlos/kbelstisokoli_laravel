@@ -152,7 +152,7 @@ class AiSearchService
 
         $chunks = $sources->map(function ($doc, $i) use ($locale) {
             $typeLabel = match ($doc->type) {
-                'member.resource' => $locale === 'cs' ? 'Členská sekce' : 'Member Section',
+                'member.navigation' => $locale === 'cs' ? 'Členská sekce' : 'Member Section',
                 'admin.resource' => $locale === 'cs' ? 'Administrace' : 'Administration',
                 'documentation.resource' => $locale === 'cs' ? 'Dokumentace' : 'Documentation',
                 'frontend.resource' => $locale === 'cs' ? 'Veřejný web' : 'Public Web',

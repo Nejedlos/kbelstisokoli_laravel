@@ -22,7 +22,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -77,7 +76,7 @@ class FortifyServiceProvider extends ServiceProvider
 
             if ($user && Hash::check($request->password, $user->password)) {
                 if (! $user->is_active) {
-                    Log::warning('Auth: Login attempt for inactive user', ['email' => $email]);
+                    Log::warning('Auth: Login attempt for inactive user', ['user_id' => $user->getKey()]);
                     throw ValidationException::withMessages([
                         'email' => __('Váš účet není aktivní. Kontaktujte prosím tým pro aktivaci.'),
                     ]);
@@ -90,27 +89,8 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         // Mapování Fortify view na naše základní šablony
-        Fortify::loginView(function () {
-            Log::info('Fortify.loginView', [
-                'session_id' => Session::getId(),
-                'intended' => session('url.intended'),
-            ]);
-
-            return view('auth.login');
-        });
-
-        Fortify::twoFactorChallengeView(function () {
-            Log::info('Fortify.twoFactorChallengeView.enter', [
-                'user_id' => auth()->id(),
-                'email' => auth()->user()?->email,
-                'session_id' => Session::getId(),
-                'intended' => session('url.intended'),
-                'has_secret' => (bool) auth()->user()?->two_factor_secret,
-                'confirmed' => (bool) auth()->user()?->two_factor_confirmed_at,
-            ]);
-
-            return view('auth.two-factor-challenge');
-        });
+        Fortify::loginView(fn () => view('auth.login'));
+        Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
 
         Fortify::requestPasswordResetLinkView(function () {
             return view('auth.forgot-password');

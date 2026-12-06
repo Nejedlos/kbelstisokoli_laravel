@@ -68,7 +68,6 @@ class ImpersonateController extends Controller
         Log::info('Impersonate.start.attempt', [
             'admin_id' => $adminId,
             'user_to_impersonate_id' => $userId,
-            'session_id' => $request->session()->getId(),
         ]);
 
         // Kontrola oprávnění
@@ -121,7 +120,6 @@ class ImpersonateController extends Controller
 
         Log::info('Impersonate.start.success', [
             'new_user_id' => Auth::id(),
-            'new_session_id' => $request->session()->getId(),
             'impersonated_by' => $request->session()->get('impersonated_by'),
         ]);
 

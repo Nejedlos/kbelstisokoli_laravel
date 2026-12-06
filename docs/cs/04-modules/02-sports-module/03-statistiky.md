@@ -26,3 +26,13 @@ Všechny tyto části mají definované rozhraní (Interfaces) v `app/Services/S
 ## 4. Zobrazení (Frontend)
 - **Blok `stats_table`:** Umožňuje vložit libovolnou tabulku statistik do CMS stránky.
 - **Komponenta `<x-leaderboard />`:** Pro vizuální zobrazení pořadí v klubových soutěžích.
+
+## 5. Docházka v členské sekci
+
+V **[Statistikách docházky](/clenska-sekce/statistiky)** si člen vybere sezónu a případně kterýkoli klubový tým. Členská sekce zobrazuje týmové srovnání, rozložení účasti podle druhu akce, nejaktivnější hráče klubu i jednotlivých týmů a vlastní měsíční graf a historii.
+
+Žebříčky zobrazují jméno hráče a počet potvrzených účastí. Účast z importu je uvedená zvlášť. Při shodném součtu mají hráči stejné pořadí. U klubového žebříčku je uveden tým, za který hráč nasbíral nejvíc účastí, případně všechny týmy se stejným nejvyšším počtem. Společná akce se do klubového součtu započítá za hráče jednou. Individuální absence, poznámky a podrobnosti o jednotlivých akcích zůstávají v osobní historii přihlášeného uživatele.
+
+- Sledují se minulé tréninky, zápasy a klubové akce v období od 1. září do 31. srpna. U jedné týmové akce se počítá její skutečná docházka. U společné akce se účast přiřazuje podle doloženého členství v den konání nebo podle týmu uvedeného v importu. Veřejná klubová akce bez týmu se započítá jen do klubového přehledu.
+- Klubová evidence používá `attendances.actual_status`. Procento je podíl přítomností ze všech zapsaných skutečných stavů včetně omluvených absencí. Příslib účasti a událost bez zápisu do výpočtu nevstupují.
+- U odehraného zápasu bez klubového zápisu se může zobrazit účast potvrzená importem PBasket/ČBF v databázi. Používají se identifikované řádky boxscore vlastního týmu nebo doložené herní minuty v přiřazeném zápase. U importu evidujeme pouze potvrzenou účast a čísla vykazujeme zvlášť. Jakýkoli skutečný zápis či uzavření docházky vylučuje import pro celý zápas.

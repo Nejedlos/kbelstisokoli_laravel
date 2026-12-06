@@ -8,6 +8,7 @@ use App\Models\ExternalTeamSeasonConfig;
 use App\Models\Season;
 use App\Models\Team;
 use App\Services\Matches\MatchWriteService;
+use App\Services\Stats\TeamStatsService;
 use App\Support\MatchIdentityKey;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -425,13 +426,28 @@ class MatchSyncService
      */
     public function validateSeasonConsistency(Team $team, Season $season, ExternalTeamSeasonConfig $config): array
     {
-        $official = $config->metadata['official_standing'] ?? null;
-        if (! $official) {
+        // The hourly standings job updates CompetitionStanding independently of a
+        // team import. Prefer that season-scoped row over the legacy snapshot in
+        // config metadata, otherwise a correct hourly refresh can keep producing
+        // a mismatch against an old table.
+        $teamStats = app(TeamStatsService::class);
+        $official = $teamStats->findOfficialStanding($config)?->only(['gp', 'w', 'l']);
+        $officialSource = 'competition_standing';
+
+        // The metadata snapshot predates standalone standings/matches modes and
+        // remains a compatibility fallback for full imports only. Those modes
+        // must not compare local current-season results with an unversioned
+        // historical snapshot.
+        if (! $official && $config->is_enabled) {
+            $official = $config->metadata['official_standing'] ?? null;
+            $officialSource = 'metadata';
+        }
+
+        if (! isset($official['gp'], $official['w'], $official['l'])) {
             return ['status' => 'unknown', 'message' => 'Oficiální tabulka není k dispozici.'];
         }
 
-        $myStats = BasketballMatch::where('team_id', $team->id)
-            ->where('season_id', $season->id)
+        $myStats = $teamStats->getTeamMatchesQuery($team->id, $season->id)
             ->where('status', 'finished')
             ->selectRaw('COUNT(*) as gp,
                          SUM(CASE WHEN (is_home = 1 AND score_home > score_away) OR (is_home = 0 AND score_away > score_home) THEN 1 ELSE 0 END) as w,
@@ -450,16 +466,26 @@ class MatchSyncService
         $isConsistent = $gpMatch && $wMatch && $lMatch;
 
         $metadata = $config->metadata ?? [];
+        $previousConsistency = $metadata['consistency'] ?? null;
         $metadata['consistency'] = [
             'is_consistent' => $isConsistent,
             'last_check_at' => now()->toDateTimeString(),
             'local' => ['gp' => $localGp, 'w' => $localW, 'l' => $localL],
             'official' => ['gp' => (int) $official['gp'], 'w' => (int) $official['w'], 'l' => (int) $official['l']],
+            'source' => $officialSource,
         ];
         $config->update(['metadata' => $metadata]);
 
         if (! $isConsistent) {
-            \Log::warning("Nekonzistence dat pro tým {$team->slug} v sezóně {$season->name}. Lokální: Z:{$localGp}, V:{$localW}, P:{$localL}. Oficiální: Z:{$official['gp']}, V:{$official['w']}, P:{$official['l']}.");
+            $changed = $previousConsistency === null
+                || ($previousConsistency['is_consistent'] ?? null) !== false
+                || ($previousConsistency['local'] ?? null) !== $metadata['consistency']['local']
+                || ($previousConsistency['official'] ?? null) !== $metadata['consistency']['official']
+                || ($previousConsistency['source'] ?? null) !== $officialSource;
+
+            if ($changed) {
+                \Log::warning("Nekonzistence dat pro tým {$team->slug} v sezóně {$season->name}. Lokální: Z:{$localGp}, V:{$localW}, P:{$localL}. Oficiální: Z:{$official['gp']}, V:{$official['w']}, P:{$official['l']}. Zdroj: {$officialSource}.");
+            }
 
             return ['status' => 'inconsistent', 'details' => $metadata['consistency']];
         }

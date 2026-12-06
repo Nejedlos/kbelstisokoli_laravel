@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'title' => 'Docházka v klubu',
+    'confirmed' => 'Potvrzené účasti',
+    'events' => 'Akce se záznamy',
+    'players' => 'Hráči s účastí',
+    'teams' => 'Týmy v přehledu',
+    'club_records' => 'Klubová evidence',
+    'import_records' => 'Import PBasket/ČBF',
+    'source_counts' => 'Klubová evidence :attended · Import :imported',
+    'club_leaders' => 'Nejvyšší docházka v klubu',
+    'team_comparison' => 'Týmy a jejich žebříčky',
+    'team_comparison_hint' => 'Délka sloupce ukazuje počet potvrzených účastí. Rozbalením týmu zobrazíte jeho žebříček.',
+    'team_leaders' => 'Nejvyšší docházka v týmu :team',
+    'club_event_scope' => 'Celoklubové akce',
+    'team_rate' => 'Míra účasti z klubové evidence',
+    'activity_mix' => 'Účast podle typu akce',
+    'activity_share' => ':percent % z účastí',
+    'activities' => [
+        'training' => 'Tréninky',
+        'match' => 'Zápasy',
+        'event' => 'Klubové akce',
+    ],
+    'rank' => 'Pořadí :rank',
+    'attendance_count' => 'Potvrzené účasti :count',
+    'no_leaders' => 'V tomto výběru zatím nikdo nemá potvrzenou účast.',
+    'no_teams' => 'Pro tento výběr nejsou dostupné žádné týmy.',
+    'no_activities' => 'V tomto výběru zatím nejsou žádné potvrzené účasti.',
+    'ranking_basis' => 'Pořadí vychází z počtu potvrzených účastí. Každá účast hráče na jedné akci se v klubovém žebříčku počítá jednou.',
+    'source_basis' => 'Import PBasket/ČBF potvrzuje přítomnost jen u zápasů bez klubového zápisu. Týmové procento účasti vychází pouze z klubové evidence.',
+];

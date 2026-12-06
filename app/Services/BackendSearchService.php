@@ -30,42 +30,42 @@ class BackendSearchService
                 'title' => 'Správa uživatelů',
                 'description' => 'Seznam uživatelů, editace profilů, reset hesla, přidávání nových členů.',
                 'url' => '/admin/users',
-                'permission' => 'view_any_user',
+                'permission' => 'manage_users',
                 'keywords' => ['členové', 'lidé', 'registrace', 'heslo'],
             ],
             [
                 'title' => 'Správa stránek (CMS)',
                 'description' => 'Editace textů na webu, tvorba nových stránek, správa bloků a obsahu.',
                 'url' => '/admin/pages',
-                'permission' => 'view_any_page',
+                'permission' => 'manage_content',
                 'keywords' => ['web', 'obsah', 'texty', 'cms'],
             ],
             [
                 'title' => 'Aktuality a novinky',
                 'description' => 'Psaní článků, zprávy z klubu, blogové příspěvky.',
                 'url' => '/admin/posts',
-                'permission' => 'view_any_post',
+                'permission' => 'manage_content',
                 'keywords' => ['blog', 'články', 'zprávy', 'novinky'],
             ],
             [
                 'title' => 'Finance a platby',
                 'description' => 'Přehled plateb, členské příspěvky, bankovní výpisy, dlužníci.',
                 'url' => '/admin/finance-payments',
-                'permission' => 'view_any_finance_payment',
+                'permission' => 'manage_economy',
                 'keywords' => ['peníze', 'dluhy', 'příspěvky', 'banka', 'platby'],
             ],
             [
                 'title' => 'Tréninky a rozvrh',
                 'description' => 'Správa tréninkových jednotek, docházka, místa konání.',
                 'url' => '/admin/trainings',
-                'permission' => 'view_any_training',
+                'permission' => 'manage_attendance',
                 'keywords' => ['kalendář', 'rozvrh', 'hala', 'tělocvična', 'docházka'],
             ],
             [
                 'title' => 'Zápasy a výsledky',
                 'description' => 'Plánování utkání, statistiky zápasů, soupeři, skóre.',
                 'url' => '/admin/basketball-matches',
-                'permission' => 'view_any_basketball_match',
+                'permission' => 'manage_matches',
                 'keywords' => ['utkání', 'výsledky', 'basket', 'skóre', 'turnaje'],
             ],
             [
@@ -79,7 +79,7 @@ class BackendSearchService
                 'title' => 'Role a oprávnění',
                 'description' => 'Nastavení kdo co může dělat, přístupy do adminu, definice rolí.',
                 'url' => '/admin/roles',
-                'permission' => 'view_any_role',
+                'permission' => 'manage_users',
                 'keywords' => ['přístupy', 'práva', 'admini', 'role'],
             ],
             [
@@ -96,31 +96,32 @@ class BackendSearchService
             [
                 'title' => 'Můj program a docházka',
                 'description' => 'Přehled nadcházejících tréninků a zápasů, omluvenky, historie docházky.',
-                'url' => '/member/program',
+                'url' => route('member.attendance.index'),
                 'keywords' => ['trénink', 'omluva', 'zápas', 'kdy mám trénink'],
             ],
             [
                 'title' => 'Moje platby',
                 'description' => 'Stav mých členských příspěvků, QR kódy pro platbu, historie plateb.',
-                'url' => '/member/platby',
+                'url' => route('member.economy.index'),
                 'keywords' => ['platba', 'příspěvky', 'peníze', 'qr kód', 'dluh'],
             ],
             [
                 'title' => 'Můj profil',
                 'description' => 'Změna osobních údajů, kontakty, změna hesla.',
-                'url' => '/member/profil',
+                'url' => route('member.profile.edit'),
                 'keywords' => ['nastavení', 'profil', 'údaje', 'heslo'],
             ],
             [
                 'title' => 'Týmové přehledy',
                 'description' => 'Soupisky týmů, kontakty na spoluhráče a trenéry.',
-                'url' => '/member/tymove-prehledy',
+                'url' => route('member.teams.index'),
+                'permission' => 'manage_teams',
                 'keywords' => ['tým', 'soupiska', 'kontakty', 'spoluhráči'],
             ],
             [
                 'title' => 'Notifikace',
                 'description' => 'Upozornění na nové zprávy, platby nebo změny v programu.',
-                'url' => '/member/notifikace',
+                'url' => route('member.notifications.index'),
                 'keywords' => ['zprávy', 'upozornění', 'novinky'],
             ],
         ];
@@ -143,8 +144,8 @@ class BackendSearchService
         if ($aiResults->isNotEmpty()) {
             return $aiResults->map(function ($doc) {
                 return new SearchResult(
-                    title: $doc->title,
-                    snippet: $doc->summary ?: Str::limit(strip_tags($doc->content), 160),
+                    title: $doc->getLocalizedValue('title'),
+                    snippet: $doc->getLocalizedValue('summary') ?: Str::limit(strip_tags($doc->getLocalizedValue('content')), 160),
                     url: $doc->url ?? '#',
                     type: $this->getDocTypeLabel($doc->type)
                 );
@@ -159,7 +160,7 @@ class BackendSearchService
     {
         return match ($type) {
             'admin.resource' => __('search.types.admin'),
-            'member.resource' => __('search.types.member'),
+            'member.navigation' => __('search.types.member'),
             'documentation.resource' => __('search.types.documentation'),
             'frontend.resource' => __('search.types.page'),
             default => __('search.types.general'),
@@ -270,7 +271,9 @@ class BackendSearchService
         $targets = $this->searchTargets[$context] ?? [];
         $user = auth()->user();
 
-        if (! $user) {
+        if (! $user?->is_active
+            || ($context === 'admin' && ! $user->canAccessAdmin())
+            || ($context === 'member' && ! $user->can('view_member_section'))) {
             return [];
         }
 

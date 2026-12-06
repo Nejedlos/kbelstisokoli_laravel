@@ -19,7 +19,6 @@ use App\Services\Stats\Contracts\StatFetcherInterface;
 use App\Services\Stats\Extractors\CzBasketball\MatchDetailBoxscoreExtractor;
 use App\Services\Stats\Extractors\CzBasketball\PlayerDetailExtractor;
 use App\Services\Support\ConsoleService;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -147,17 +146,10 @@ class PlayerSyncService
             // 4. Historie zápasů do nové tabulky external_player_matches
             if (! empty($data['matches'])) {
                 foreach ($data['matches'] as $matchData) {
-                    ExternalPlayerMatch::updateOrCreate(
-                        [
-                            'user_id' => $user->id,
-                            'source_key' => 'czbasketball',
-                            'external_match_id' => $matchData['external_match_id'] ?? null,
-                            'match_date' => $matchData['match_date'],
-                            'opponent_name' => $matchData['opponent_name'] ?? null,
-                        ],
-                        array_merge($matchData, [
-                            'external_id' => $extId,
-                        ])
+                    app(ExternalPlayerMatchWriter::class)->save(
+                        $user->id,
+                        isset($matchData['external_match_id']) ? (string) $matchData['external_match_id'] : null,
+                        array_merge($matchData, ['external_id' => $extId])
                     );
                 }
             }
@@ -549,28 +541,7 @@ class PlayerSyncService
             $year = substr($season, 0, 4);
             $url = "https://cz.basketball/hrac/{$extId}?tab=matches&y=".$year;
 
-            // Při force módu nebo synchronizaci historické sezóny smažeme staré externí zápasy pro toto období,
-            // abychom zabránili duplicitám při změně struktury dat nebo chybné předchozí synchronizaci.
-            if (($options['force'] ?? false) || $isHistorical) {
-                $normalized = Season::normalizeName($season);
-                $parts = explode('/', $normalized);
-                if (count($parts) === 2) {
-                    $startYear = $parts[0];
-                    $endYear = $parts[1];
-                    // PŘIDÁNO: Používáme retry(3) kvůli chybě 1615 (Prepared statement needs to be re-prepared), která se objevuje na produkci.
-                    retry(3, function () use ($user, $startYear, $endYear) {
-                        ExternalPlayerMatch::where('user_id', $user->id)
-                            ->where('source_key', 'czbasketball')
-                            ->whereBetween('match_date', ["{$startYear}-08-01", "{$endYear}-07-31"])
-                            ->delete();
-                    }, 100, function ($e) {
-                        Log::warning('PlayerSyncService delete retry due to error 1615 (or other): '.$e->getMessage());
-
-                        return $e instanceof QueryException;
-                    });
-                }
-            }
-
+            // Refresh rows in place; a failed fetch must never erase the season's history.
             try {
                 if (ConsoleService::isStopped()) {
                     break;
@@ -608,22 +579,15 @@ class PlayerSyncService
                     }
 
                     // Uložíme základ
-                    ExternalPlayerMatch::updateOrCreate(
-                        [
-                            'user_id' => $user->id,
-                            'source_key' => 'czbasketball',
-                            'external_match_id' => (string) $extMatchId,
-                        ],
+                    $exists = app(ExternalPlayerMatchWriter::class)->save(
+                        $user->id,
+                        (string) $extMatchId,
                         array_merge($matchData, ['external_id' => $extId])
                     );
 
                     // A nyní detailní boxscore "excesivně"
                     // Stahujeme pouze pokud ještě nemáme boxscore_synced_at (indikátor že jsme aspoň jednou stáhli detail)
                     // nebo u odehraných zápasů pokud nemáme asistence (indikátor statistik - pouze pro aktivní sezónu)
-                    $exists = ExternalPlayerMatch::where('user_id', $user->id)
-                        ->where('external_match_id', (string) $extMatchId)
-                        ->first();
-
                     $hasSyncedAt = $exists && $exists->boxscore_synced_at !== null;
                     $hasStats = $exists && $exists->assists !== null;
                     $isPast = isset($matchData['match_date']) && $matchData['match_date'] <= now()->format('Y-m-d');
@@ -698,10 +662,11 @@ class PlayerSyncService
 
                 // Pokusíme se zjistit soupeře z hlavičky.
                 // Pokud nemáme tabulku, musíme se spolehnout na to, co už máme v DB nebo co je v hlavičce.
-                $existingMatch = ExternalPlayerMatch::where('user_id', $user->id)
+                $existingMatches = ExternalPlayerMatch::where('user_id', $user->id)
+                    ->where('source_key', 'czbasketball')
                     ->where('external_match_id', (string) $extMatchId)
-                    ->first();
-                $opponentName = $existingMatch?->opponent_name;
+                    ->get();
+                $opponentName = $existingMatches->count() === 1 ? $existingMatches->first()->opponent_name : null;
 
                 // Pokud v DB soupeře nemáme, zkusíme ho detekovat z hlavičky (pokud známe tým hráče)
                 if (! $opponentName && ! empty($matchHeader['home_team']) && ! empty($matchHeader['away_team'])) {
@@ -739,15 +704,11 @@ class PlayerSyncService
                     }
 
                     // Zkusíme najít našeho hráče (podle externího ID)
-                    $mapping = ExternalEntityMapping::where([
-                        'source_key' => 'czbasketball',
-                        'entity_type' => 'player',
-                        'external_id' => (string) $extPlayerId,
-                    ])->first();
+                    $mappedUserId = $this->resolveBoxscoreUserId((string) $extPlayerId);
 
-                    if ($mapping && $mapping->internal_id) {
+                    if ($mappedUserId !== null) {
                         $extPlayerMatch = $this->statisticSyncService->updateExternalPlayerMatch(
-                            userId: $mapping->internal_id,
+                            userId: $mappedUserId,
                             externalMatchId: $extMatchId,
                             externalPlayerId: (string) $extPlayerId,
                             rowValues: $row->values,
@@ -764,7 +725,7 @@ class PlayerSyncService
                             ]
                         );
 
-                        if ($mapping->internal_id === $user->id) {
+                        if ($mappedUserId === $user->id) {
                             $this->ensureBasketballMatch($extPlayerMatch, $matchHeader);
                         }
                     }
@@ -773,9 +734,11 @@ class PlayerSyncService
 
             // Pokud jsme nenašli našeho hráče v žádné tabulce, ale tabulky existují,
             // musíme i tak označit náš ExternalPlayerMatch jako synchronizovaný (hráč prostě nenastoupil)
-            $ourMatch = ExternalPlayerMatch::where('user_id', $user->id)
+            $ourMatches = ExternalPlayerMatch::where('user_id', $user->id)
+                ->where('source_key', 'czbasketball')
                 ->where('external_match_id', (string) $extMatchId)
-                ->first();
+                ->get();
+            $ourMatch = $ourMatches->count() === 1 ? $ourMatches->first() : null;
 
             if ($ourMatch && $ourMatch->boxscore_synced_at === null && ! empty($boxscoreData['tables'] ?? [])) {
                 $ourMatch->update(['boxscore_synced_at' => now()]);
@@ -783,6 +746,34 @@ class PlayerSyncService
         } catch (\Exception $e) {
             Log::warning("PlayerSyncService: Failed to sync match detail $extMatchId: ".$e->getMessage());
         }
+    }
+
+    protected function resolveBoxscoreUserId(string $externalPlayerId): ?int
+    {
+        $mappings = ExternalEntityMapping::query()->where([
+            'source_key' => 'czbasketball',
+            'entity_type' => 'player',
+            'external_id' => $externalPlayerId,
+        ])->get(['internal_type', 'internal_id']);
+
+        if ($mappings->isEmpty()) {
+            return null;
+        }
+
+        $userTypes = array_unique([User::class, (new User)->getMorphClass()]);
+        $ids = User::query()->whereIn('id', $mappings->whereIn('internal_type', $userTypes)->pluck('internal_id'))
+            ->pluck('id');
+
+        if ($ids->count() !== 1) {
+            Log::warning('PlayerSyncService: Skipping invalid or ambiguous player mapping.', [
+                'external_player_id' => $externalPlayerId,
+                'valid_user_count' => $ids->count(),
+            ]);
+
+            return null;
+        }
+
+        return (int) $ids->first();
     }
 
     protected function parseMatchDate(?string $dateStr): ?string

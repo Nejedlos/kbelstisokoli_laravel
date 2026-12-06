@@ -2,10 +2,11 @@
 
 Tento dokument popisuje omezení a pravidla pro práci s JSON sloupci v projektu Kbelští sokoli s ohledem na produkční prostředí Webglobe.
 
-## Problém
-Produkční databáze na hostingu Webglobe (aktuálně MariaDB starší verze) nepodporuje nativní JSON funkce jako `json_unquote` nebo `json_extract`. 
-Při použití standardní Laravel syntaxe pro dotazování do JSONu (`->where('metadata->key', 'value')`) dochází k chybě:
-`SQLSTATE[42000]: Syntax error or access violation: 1305 FUNCTION json_unquote does not exist`.
+## Databázové varianty
+
+Při auditu 6. 12. 2026 produkce hlásila Percona Server for MySQL 8.0.46-37. Dřívější hostingová sestava vracela u syntaxe Laravelu `->where('metadata->key', 'value')` chybu `1305 FUNCTION json_unquote does not exist`. Při práci se staršími daty počítejte také s textovými sloupci a SQLite v testech.
+
+Index `ai_documents` zapisuje název, obsah a shrnutí jako JSON a umí přečíst dříve uložený text. Pro vyhledávání používá textovou konverzi v MySQL a porovnání pomocí `LIKE`. Oprávnění a sekce se filtrují v databázi před výběrem výsledků.
 
 ## Pravidla pro vývoj
 1. **Zákaz syntaxe `->` v dotazech:** V metodách `where()`, `orWhere()` atd. nikdy nepoužívejte operátor `->` pro přístup k JSON polím.

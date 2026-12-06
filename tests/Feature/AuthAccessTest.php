@@ -132,6 +132,16 @@ class AuthAccessTest extends TestCase
         $this->get(route('member.dashboard'))->assertStatus(200);
     }
 
+    public function test_super_admin_with_confirmed_two_factor_can_open_both_dashboards(): void
+    {
+        $user = $this->with2FA(User::factory()->create(['is_active' => true])->assignRole('super_admin'));
+        $this->actingAs($user);
+        $this->confirm2FA($user);
+
+        $this->get('/admin')->assertOk();
+        $this->get(route('member.dashboard'))->assertOk();
+    }
+
     /**
      * 8) Inactive user scénáře.
      */

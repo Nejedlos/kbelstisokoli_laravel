@@ -26,6 +26,8 @@ U staršího ručně založeného zápasu může systém při přesném termínu
 
 Souhrnná bilance týmu vychází z aktuální tabulky zvolené soutěže. Pole **Název týmu ve zdroji** proto musí přesně odpovídat názvu v této tabulce. Pokud jednoznačný řádek chybí, samostatný režim zápasů či tabulek vypočítá bilanci z uložených výsledků. Soutěžní bilance může nezahrnovat pohárové zápasy, které vidíte v celkovém přehledu utkání. Aktualizace tabulky automaticky obnoví i souhrnné statistiky.
 
+Kontrola konzistence porovnává výsledky klubu s aktuálním řádkem tabulky pro zvolenou sezónu a soutěž. Každou neshodu najdete v administraci. Do logu se zapíše při prvním výskytu nebo při změně porovnávaných hodnot.
+
 ### Řešení mismatchů (Neshody)
 Někdy synchronizace narazí na problém:
 - **Jméno nesouhlasí:** Hráč je u nás veden jinak než v ČBF (např. diakritika). Systém nahlásí "Mismatch" a vy musíte ručně potvrdit, že jde o stejnou osobu.
@@ -49,3 +51,8 @@ Budoucí zápasy a dnešní utkání se při každém načtení rozpisu znovu po
 Pro budoucí zápasy s primárním týmem se samostatně nejvýše jednou denně načítají podklady předpovědi: poslední výsledky obou týmů, vzájemná utkání a dostupné srovnání. Tato fáze ověřuje oba názvy týmů a ukládá podklady do metadat; nemění termín, výsledky, hráče ani boxscore. Zveřejněné místo doplní do prázdného pole zápasu a později aktualizuje, pokud se od posledního importu ručně nezměnilo. Ručně zadané místo ani přiřazenou halu nepřepisuje; prázdný údaj ve zdroji dosavadní místo nemaže. Chybějící statistiky budoucího utkání proto neblokují načtení historie soupeře.
 
 Při ověřování názvu soupeře v preview může starší místní název vynechávat úvodní „Sokol“. Zbytek názvu, včetně písmena týmu a věkové kategorie, se musí přesně shodovat; místní soupeř se tím nepřejmenovává ani neslučuje.
+
+### Bezpečná obnova hráčské historie
+Vynucená synchronizace hráče aktualizuje uložené zápasy na místě. Před stažením nemaže historii; při nedostupnosti zdroje nebo prázdném boxscoru zůstanou dřívější údaje zachované. Změna termínu či názvu soupeře sama nevytvoří nový zápas hráče, pokud jej externí ID jednoznačně identifikuje.
+
+Starší duplicitní řádky se automaticky nemažou ani neslučují. Pokud nelze jednoznačně určit správný řádek, import zapíše upozornění a ponechá původní údaje. Stejně přeskočí párování na neexistující účet, jiný typ entity nebo více různých účtů. Zkontrolujte párování v administraci; opakované vynucení synchronizace tuto nejednoznačnost samo nevyřeší.

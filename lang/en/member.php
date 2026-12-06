@@ -129,6 +129,7 @@ return [
         'title' => 'My Profile',
         'subtitle' => 'Here you can edit your contact details and account settings.',
         'avatar' => [
+            'invalid_crop' => 'The cropped image must be a valid JPEG, PNG or WebP, no larger than 10 MB and 4096 × 4096 pixels.',
             'title' => 'Avatar',
             'change' => 'Change',
             'hint' => 'Upload your own photo or choose one from our club gallery.',

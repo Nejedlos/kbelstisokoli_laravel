@@ -127,6 +127,7 @@ return [
     'prod_db_prefix' => env('PROD_DB_PREFIX', 'new_'),
 
     'schedule_token' => env('SCHEDULE_TOKEN'),
+    'schedule_http_enabled' => env('SCHEDULE_HTTP_ENABLED', true),
     'seed_users' => env('APP_SEED_USERS', false),
     'telescope_enabled' => env('TELESCOPE_ENABLED', false),
 

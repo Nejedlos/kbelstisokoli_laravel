@@ -282,6 +282,7 @@ class UsersTable
                         ->color('warning')
                         ->requiresConfirmation(fn ($record) => __('user.actions.impersonate_confirm').$record->name.'?')
                         ->url(fn ($record) => route('admin.impersonate.start', ['userId' => $record->id]))
+                        ->postToUrl()
                         ->visible(fn ($record) => auth()->user()->can('impersonate_users') && auth()->user()->id !== $record->id),
                     Action::make('merge')
                         ->label(__('user.actions.merge'))

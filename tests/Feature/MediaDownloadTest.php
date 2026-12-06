@@ -58,4 +58,31 @@ class MediaDownloadTest extends TestCase
         $response->assertStatus(200);
         $response->assertHeader('Content-Disposition', 'attachment; filename=secret.pdf');
     }
+
+    #[Test]
+    public function unknown_access_levels_are_denied_even_to_administrators(): void
+    {
+        $admin = $this->with2FA($this->createAdmin());
+        $this->confirm2FA($admin);
+        $this->actingAs($admin);
+        $asset = MediaAsset::create(['title' => 'Legacy file', 'access_level' => 'legacy']);
+        $media = $asset->addMedia(UploadedFile::fake()->create('legacy.pdf'))
+            ->toMediaCollection('default', 'media_private');
+
+        $this->get(route('media.download', ['uuid' => $media->uuid]))->assertForbidden();
+    }
+
+    #[Test]
+    public function members_can_only_download_their_permitted_media_levels(): void
+    {
+        $member = $this->createMember();
+        $this->actingAs($member);
+
+        foreach (['member' => 200, 'private' => 403, 'legacy' => 403] as $level => $status) {
+            $asset = MediaAsset::create(['title' => 'Club file', 'access_level' => $level]);
+            $media = $asset->addMedia(UploadedFile::fake()->create('club.pdf'))
+                ->toMediaCollection('default', 'media_private');
+            $this->get(route('media.download', ['uuid' => $media->uuid]))->assertStatus($status);
+        }
+    }
 }

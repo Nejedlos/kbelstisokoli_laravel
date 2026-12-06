@@ -7,14 +7,12 @@ use Tests\DuskTestCase;
 
 class ExampleTest extends DuskTestCase
 {
-    /**
-     * A basic browser test example.
-     */
-    public function test_basic_example(): void
+    public function test_public_homepage_displays_club_branding(): void
     {
         $this->browse(function (Browser $browser) {
             $browser->visit('/')
-                ->assertSee('Laravel');
+                ->assertTitleContains('TJ Sokol Kbely C & E')
+                ->assertSee('TIME-OUT!');
         });
     }
 }

@@ -14,6 +14,7 @@ use App\Services\Stats\DTO\NormalizedRowDTO;
 use App\Services\Stats\DTO\NormalizedTableDTO;
 use App\Services\Stats\Extractors\CzBasketball\CompetitionStandingExtractor;
 use App\Services\Stats\Sync\CompetitionSyncService;
+use App\Services\Stats\Sync\MatchSyncService;
 use App\Services\Stats\Sync\StatisticSetService;
 use App\Services\Stats\TeamStatsService;
 use Illuminate\Support\Facades\Cache;
@@ -119,6 +120,29 @@ class CurrentTeamSummaryTest extends TestCase
         $this->standing();
         $service->invalidateCache($this->team->id, $this->season->id);
         $this->assertSame(1, $service->getSeasonSummary($this->team->id, $this->season->id)['gp']);
+    }
+
+    public function test_consistency_uses_current_standing_instead_of_stale_metadata_snapshot(): void
+    {
+        $this->playedMatch();
+        $this->standing(['gp' => 1, 'w' => 0, 'l' => 1, 'score' => '28:73']);
+
+        $result = app(MatchSyncService::class)->validateSeasonConsistency($this->team, $this->season, $this->config);
+
+        $this->assertSame('consistent', $result['status']);
+        $consistency = $this->config->fresh()->metadata['consistency'];
+        $this->assertSame('competition_standing', $consistency['source']);
+        $this->assertSame(['gp' => 1, 'w' => 0, 'l' => 1], $consistency['official']);
+    }
+
+    public function test_independent_mode_does_not_validate_against_a_stale_metadata_snapshot_without_a_current_standing(): void
+    {
+        $this->playedMatch();
+
+        $result = app(MatchSyncService::class)->validateSeasonConsistency($this->team, $this->season, $this->config);
+
+        $this->assertSame('unknown', $result['status']);
+        $this->assertArrayNotHasKey('consistency', $this->config->fresh()->metadata);
     }
 
     public function test_standings_only_sync_invalidates_only_eligible_team_and_season_caches(): void

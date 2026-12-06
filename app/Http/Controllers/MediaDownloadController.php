@@ -41,6 +41,8 @@ class MediaDownloadController extends Controller
      */
     protected function authorizeAccess(MediaAsset $asset): void
     {
+        abort_unless(in_array($asset->access_level, ['public', 'member', 'private'], true), 403);
+
         if ($asset->access_level === 'public') {
             return;
         }

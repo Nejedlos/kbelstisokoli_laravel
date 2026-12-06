@@ -15,7 +15,11 @@ U každé úlohy vidíte její poslední stav:
 - **Running (Modrá):** Úloha právě probíhá.
 - **Failed (Červená):** Došlo k chybě. V takovém případě doporučujeme nahlédnout do **Logů úloh**, kde je popsána příčina selhání (např. výpadek API ČBF).
 
+Na hostingu se systémovým plánovačem může technický správce spouštět dlouhé importy a frontu přes PHP CLI mimo webové požadavky. Stav jednotlivých úloh dál najdete v **Logách úloh**. Při přechodu ověřte v administraci čas posledního běhu plánovače.
+
 Pokud se úloha přeruší limitem času, systém ji označí jako Failed a zaznamená důvod. Nespouštějte ji opakovaně ručně; po odstranění příčiny ji nechte proběhnout v dalším termínu podle rozvrhu, případně ji spusťte ručně právě jednou.
+
+Stav **Failed** se zapíše také tehdy, když příkaz dokončí běh s chybovým návratovým kódem. Jeho výstup najdete v detailu běhu.
 
 Technické hlášení „attempted too many times“, které pouze uzavírá již zaznamenané selhání této plánované úlohy, nevytváří další duplicitní chybový e-mail. Skutečný timeout a ostatní chyby se nadále hlásí. Přístupový token scheduleru je v chybových reportech skrytý.
 

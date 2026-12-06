@@ -82,6 +82,7 @@ class AiIndexCommand extends Command
                     $this->comment("--- Provádím AI obohacení pro [{$locale}] / [{$sectionName}] ---");
 
                     $query = AiDocument::where('locale', $locale)
+                        ->safeForSharedIndex()
                         ->where('is_active', true);
 
                     if ($section) {

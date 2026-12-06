@@ -5,7 +5,7 @@ Vítejte v technickém srdci basketbalového klubu **Kbelští sokoli**. Tento r
 ## 🏀 O projektu
 Systém je navržen tak, aby pokrýval veškeré potřeby sportovního klubu: od správy členské základny, přes organizaci tréninků a zápasů, až po ekonomické řízení a automatizaci marketingových výstupů.
 
-- **Technologie:** Laravel 12 (PHP 8.4+), Filament PHP 5, Livewire, Tailwind CSS v4.
+- **Technologie** Laravel 13, Filament 5, Livewire 4 a Tailwind CSS 4. Pro vývoj používejte PHP 8.5. CI kontroluje také řadu PHP 8.4.
 - **Hlavní pilíře:**
     - **Sportovní agenda:** Zápasy, tréninky, klubové akce a soutěže.
     - **Členská sekce:** Dashboardy pro hráče a trenéry, branding člena.
@@ -22,11 +22,11 @@ Systém využívá moderní Laravel patterny pro zajištění stability a rozši
 
 ## 🚀 Rychlý start pro vývojáře
 
-1. **Prerekvizity:** PHP 8.4, Node.js 22+, SQLite/MySQL.
+1. **Prerekvizity** PHP 8.5, Composer 2, Node.js 26 LTS, SQLite pro testy nebo MySQL 8 pro provoz. Přehled ověřených verzí a rozšíření je v [provozní dokumentaci](docs/cs/06-ops/10-modernizace-2026-12-06.md).
 2. **Instalace:**
    ```bash
    composer install
-   npm install
+   npm ci
    cp .env.example .env
    php artisan key:generate
    php artisan migrate --seed

@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'title' => 'Club attendance',
+    'confirmed' => 'Confirmed attendances',
+    'events' => 'Events with records',
+    'players' => 'Players who attended',
+    'teams' => 'Teams in view',
+    'club_records' => 'Club records',
+    'import_records' => 'PBasket/Czech Basketball import',
+    'source_counts' => 'Club records :attended · Import :imported',
+    'club_leaders' => 'Club attendance leaders',
+    'team_comparison' => 'Teams and their rankings',
+    'team_comparison_hint' => 'Bar length shows the number of confirmed attendances. Expand a team to see its ranking.',
+    'team_leaders' => 'Attendance leaders for :team',
+    'team_rate' => 'Attendance rate from club records',
+    'club_event_scope' => 'Club-wide events',
+    'activity_mix' => 'Attendance by activity',
+    'activity_share' => ':percent% of all attendances',
+    'activities' => [
+        'training' => 'Training sessions',
+        'match' => 'Games',
+        'event' => 'Club events',
+    ],
+    'rank' => 'Rank :rank',
+    'attendance_count' => 'Confirmed attendances :count',
+    'no_leaders' => 'Nobody has confirmed attendance for this selection yet.',
+    'no_teams' => 'There are no teams available for this selection.',
+    'no_activities' => 'There are no confirmed attendances for this selection yet.',
+    'ranking_basis' => 'Rankings are based on confirmed attendances. Each player’s attendance at an event counts once in the club ranking.',
+    'source_basis' => 'The PBasket/Czech Basketball import confirms attendance for games without a club record. Team attendance rates use club records only.',
+];

@@ -51,8 +51,10 @@ class PerformanceProfilingMiddleware
         $opcacheStatus = function_exists('opcache_get_status') ? opcache_get_status(false) : false;
         $opcacheEnabled = $opcacheStatus && (is_array($opcacheStatus) ? ($opcacheStatus['opcache_enabled'] ?? false) : false);
 
+        $logPath = $request->route()?->uri() ?? '[unmatched]';
+
         $logData = [
-            'url' => $request->fullUrl(),
+            'url' => $request->getSchemeAndHttpHost().'/'.$logPath,
             'method' => $request->method(),
             'status' => $response->getStatusCode(),
             'bootstrap_ms' => round($bootstrapDuration, 2),
@@ -80,9 +82,9 @@ class PerformanceProfilingMiddleware
                 if ($duplicatedQueries) {
                     $logData['duplicated_queries'] = $duplicatedQueries;
                 }
-                Log::warning($prefix."Request: {$request->method()} {$request->path()}, Duration: ".round($totalTime, 2)."ms, Queries: {$queryCount}", $logData);
+                Log::warning($prefix."Request: {$request->method()} {$logPath}, Duration: ".round($totalTime, 2)."ms, Queries: {$queryCount}", $logData);
             } else {
-                Log::info($prefix."Request: {$request->method()} {$request->path()}, Duration: ".round($totalTime, 2).'ms', $logData);
+                Log::info($prefix."Request: {$request->method()} {$logPath}, Duration: ".round($totalTime, 2).'ms', $logData);
             }
         }
 

@@ -32,4 +32,10 @@ Hráči najdou své externí statistiky v sekci **Moje statistiky** pod záložk
 V sekci **Statistiky týmu** je možné kliknout na jméno kteréhokoliv spoluhráče. Tím se zobrazí jeho detailní profil, který nyní obsahuje i tyto externí historické údaje.
 
 ## Aktualizace dat
-Data se aktualizují automaticky při spuštění hromadné synchronizace hráčů. Systém používá metodu `updateOrCreate`, takže existující záznamy jsou aktualizovány a nové přidány, čímž je zajištěna integrita historie.
+Data se aktualizují automaticky při spuštění hromadné synchronizace hráčů. Sezónní souhrny používají `updateOrCreate`. Zápasy z profilu, historie i boxscoru ukládá společný `ExternalPlayerMatchWriter` v transakci se zámkem uživatele; zámek chrání i souběžné založení prvního řádku a ověřuje existenci uživatele před zápisem cizího klíče.
+
+Primární identita je uživatel, zdroj a externí ID zápasu. Datum ani název soupeře při změně nevytvářejí nový řádek, pokud existuje právě jeden kandidát. Kvůli starším duplicitám a indexu `unique_player_match` se nejprve hledá přesná shoda včetně data a soupeře. Pokud chybí přesná shoda a existuje více kandidátů, zápis se odmítne s diagnostikou nejednoznačné identity; řádky se automaticky neslučují ani nemažou. Bez externího ID se používá úplná původní identita včetně data a soupeře.
+
+Vynucený import ani obnova historické sezóny předem nemažou uložené zápasy. Nedostupný zdroj tak zachová dosavadní historii a vazby. Chybějící údaje ve zdroji ani prázdný boxscore nemažou dříve získané statistiky. Import není nástroj pro hromadné odstranění starších duplicit.
+
+Boxscore zpracuje pouze jednoznačné mapování na existujícího uživatele (`User`), a to i při více sezónních mapováních téhož hráče. Osiřelé mapování, chybný typ entity nebo více různých platných uživatelů se přeskočí s upozorněním; ostatní platné hráče ve stejném boxscoru lze uložit. Import mapování neopravuje ani nemaže.

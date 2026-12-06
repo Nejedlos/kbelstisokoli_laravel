@@ -1,59 +1,42 @@
 <?php
 
-/**
- * CRON PROXY - Kbelští sokoli
- * Minimalistický skript pro spuštění plánovače z kořene hostingu na subdoménu.
- * Kompatibilní s PHP 5.3+ (včetně PHP 5.5 na Webglobe).
- */
+// Volitelná samostatná proxy pro hosting, který používá HTTP plánovač.
+header('Content-Type: text/plain; charset=utf-8');
+header('Cache-Control: no-store');
 
-// Konfigurace cílové URL s tokenem (vyžádání JSON pro diagnostiku)
-$url = 'https://kbelstisokoli.cz/system/schedule/6f72f0cdf9f8ce4dbc1860899c94a9ad?json=1';
+if (PHP_SAPI !== 'cli') {
+    $proxyToken = getenv('CRON_PROXY_TOKEN');
+    $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
 
-// Spuštění požadavku přes cURL
-$ch = curl_init($url);
-curl_setopt_array($ch, [
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_SSL_VERIFYPEER => false, // Důležité pro Webglobe loopback
+    if (! $proxyToken || ! hash_equals('Bearer '.$proxyToken, $authorization)) {
+        http_response_code(401);
+        exit("Unauthorized.\n");
+    }
+}
+
+$scheduleToken = getenv('SCHEDULE_TOKEN');
+if (! $scheduleToken) {
+    http_response_code(503);
+    echo "Scheduler token is not configured.\n";
+    exit(1);
+}
+
+$url = 'https://kbelstisokoli.cz/system/schedule/'.rawurlencode($scheduleToken);
+$curl = curl_init($url);
+curl_setopt_array($curl, [
+    CURLOPT_SSL_VERIFYPEER => true,
+    CURLOPT_SSL_VERIFYHOST => 2,
+    CURLOPT_CONNECTTIMEOUT => 10,
     CURLOPT_TIMEOUT => 90,
-    CURLOPT_FOLLOWLOCATION => true,
-    CURLOPT_USERAGENT => 'KS-Cron-Proxy/4.0',
-    CURLOPT_HTTPHEADER => ['Accept: application/json'],
+    CURLOPT_FOLLOWLOCATION => false,
+    CURLOPT_USERAGENT => 'KS-Cron-Proxy/5.0',
+    CURLOPT_WRITEFUNCTION => static fn ($handle, string $chunk): int => strlen($chunk),
 ]);
 
-$response = curl_exec($ch);
-$httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$error = curl_error($ch);
-curl_close($ch);
+$result = curl_exec($curl);
+$status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+$successful = $result === true && $status >= 200 && $status < 300;
 
-// Výstup jako prostý text
-header('Content-Type: text/plain; charset=utf-8');
-
-echo 'CRON PROXY STATUS: '.($httpCode === 200 ? 'SUCCESS' : 'ERROR')."\n";
-echo "HTTP CODE: $httpCode\n";
-if ($error) {
-    echo "cURL ERROR: $error\n";
-}
-echo 'PHP VERSION: '.PHP_VERSION."\n";
-echo "--------------------------------------------------\n\n";
-
-if ($response) {
-    // Pokus o parsování JSON pro lepší přehlednost
-    $data = json_decode($response, true);
-    if ($data && isset($data['status'])) {
-        echo 'Stav z Laravelu: '.$data['status']."\n";
-        if (isset($data['heartbeat'])) {
-            $hb = $data['heartbeat'];
-            echo 'Zápis heartbeatu: '.($hb['success'] ? 'OK' : 'SELHAL')."\n";
-            echo 'Čas zápisu: '.(isset($hb['time']) ? $hb['time'] : 'N/A')."\n";
-            echo 'Cache Driver: '.(isset($hb['cache_driver']) ? $hb['cache_driver'] : 'N/A')."\n";
-            if (isset($hb['error'])) {
-                echo 'Chyba zápisu: '.$hb['error']."\n";
-            }
-        }
-        echo "\nVýstup plánovače:\n".(isset($data['output']) ? $data['output'] : 'Žádný výstup');
-    } else {
-        echo "Odpověď z Laravelu (Raw):\n".$response;
-    }
-} else {
-    echo 'Žádná odpověď z Laravelu (prázdné tělo).';
-}
+http_response_code($successful ? 200 : 502);
+printf("Scheduler HTTP status: %d\n", $status);
+exit($successful ? 0 : 1);

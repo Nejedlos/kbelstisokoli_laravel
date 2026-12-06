@@ -717,12 +717,9 @@ class StatisticSyncService
     ): ExternalPlayerMatch {
         $sourceKey = $matchInfo['source_key'] ?? 'czbasketball';
 
-        return ExternalPlayerMatch::updateOrCreate(
-            [
-                'user_id' => $userId,
-                'source_key' => $sourceKey,
-                'external_match_id' => (string) $externalMatchId,
-            ],
+        return app(ExternalPlayerMatchWriter::class)->save(
+            $userId,
+            $externalMatchId,
             [
                 'external_id' => $externalPlayerId,
                 'match_date' => $matchInfo['match_date'] ?? null,
@@ -731,9 +728,9 @@ class StatisticSyncService
                 'opponent_name' => $matchInfo['opponent_name'] ?? null,
                 'venue' => $matchInfo['venue'] ?? null,
                 'number' => $rowValues['number'] ?? null,
-                'is_starter' => (bool) ($rowMetadata['is_starter'] ?? false),
-                'is_captain' => (bool) ($rowMetadata['is_captain'] ?? false),
-                'points' => (int) ($rowValues['pts'] ?? 0),
+                'is_starter' => $rowValues !== [] ? (bool) ($rowMetadata['is_starter'] ?? false) : null,
+                'is_captain' => $rowValues !== [] ? (bool) ($rowMetadata['is_captain'] ?? false) : null,
+                'points' => $rowValues !== [] ? (int) ($rowValues['pts'] ?? 0) : null,
                 'two_points_made' => isset($rowValues['fg2_made']) ? (int) $rowValues['fg2_made'] : null,
                 'two_points_attempts' => isset($rowValues['fg2_att']) ? (int) $rowValues['fg2_att'] : null,
                 'three_points_made' => isset($rowValues['fg3_made']) ? (int) $rowValues['fg3_made'] : null,
@@ -755,7 +752,8 @@ class StatisticSyncService
                 'fouls_drawn' => isset($rowValues['fouls_drawn']) ? (int) $rowValues['fouls_drawn'] : null,
                 'metadata' => $matchInfo['metadata'] ?? null,
                 'boxscore_synced_at' => $matchInfo['boxscore_synced_at'] ?? null,
-            ]
+            ],
+            $sourceKey
         );
     }
 

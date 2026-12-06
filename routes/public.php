@@ -8,6 +8,7 @@ use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\MatchController;
 use App\Http\Controllers\Public\NewsController;
 use App\Http\Controllers\Public\PageController;
+use App\Http\Controllers\Public\RunSchedulerController;
 use App\Http\Controllers\Public\SearchController;
 use App\Http\Controllers\Public\TeamController;
 use App\Http\Controllers\Public\TrainingController;
@@ -18,9 +19,6 @@ use App\Models\Post;
 use App\Models\Team;
 use App\Services\SeoService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -33,88 +31,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// Cron / Plánovač (HTTP spuštění)
-Route::get('/system/schedule/{token}', function (string $token) {
-    // Pro delší úlohy (např. synchronizace statistik) zvýšíme časový limit na 5 minut
-    set_time_limit(300);
-
-    if (empty(config('app.schedule_token')) || $token !== config('app.schedule_token')) {
-        abort(403, 'Neplatný token.');
-    }
-
-    // Spustíme plánovač (dispečink úloh)
-    Artisan::call('schedule:run');
-    $output = Artisan::output();
-
-    // Heartbeat logování pro diagnostiku
-    $isHeartbeat = str_contains($output, 'Running scheduled command: (callable)')
-        || str_contains($output, 'Running [Callback]')
-        || str_contains($output, 'No scheduled commands are ready to run');
-
-    $cacheDriver = config('cache.default');
-    $storagePath = storage_path();
-    $cachePath = config('cache.stores.file.path');
-    $isWritable = is_writable($cachePath);
-
-    Log::info('Schedule:run endpoint hit', [
-        'ip' => request()->ip(),
-        'ua' => request()->userAgent(),
-        'is_heartbeat' => $isHeartbeat,
-        'output_len' => strlen($output),
-        'cache_driver' => $cacheDriver,
-        'storage_path' => $storagePath,
-        'cache_path' => $cachePath,
-        'is_writable' => $isWritable,
-    ]);
-
-    if ($isHeartbeat) {
-        Log::info('Schedule:run triggered heartbeat from HTTP (or no commands ready).');
-    } else {
-        Log::warning('Schedule:run DID NOT trigger heartbeat from HTTP matching known strings. Output: '.$output);
-    }
-
-    $writeSuccess = false;
-    $writeTime = null;
-    $errorMessage = null;
-
-    // Vždy se pokusíme o zápis heartbeatu přímo zde, abychom měli jistotu
-    try {
-        $now = now();
-        Cache::put('scheduler_heartbeat', $now);
-        Cache::store('file')->put('scheduler_heartbeat', $now); // Explicitní zápis i do file storu
-
-        $verify = Cache::get('scheduler_heartbeat');
-        $writeSuccess = ($verify !== null);
-        $writeTime = $verify ? (is_string($verify) ? $verify : $verify->toDateTimeString()) : null;
-
-        Log::info('Schedule:run explicit heartbeat write check', [
-            'success' => $writeSuccess,
-            'time' => $writeTime,
-        ]);
-    } catch (Exception $e) {
-        $errorMessage = $e->getMessage();
-        Log::error('Schedule:run heartbeat write FAILED: '.$errorMessage);
-    }
-
-    if (request()->wantsJson() || request()->header('X-Requested-With') === 'XMLHttpRequest' || request()->has('json')) {
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Plánované úlohy byly spuštěny.',
-            'heartbeat' => [
-                'success' => $writeSuccess,
-                'time' => $writeTime,
-                'error' => $errorMessage,
-                'cache_driver' => $cacheDriver,
-                'storage_path' => $storagePath,
-                'cache_path' => $cachePath,
-                'is_writable' => $isWritable,
-            ],
-            'output' => $output,
-        ]);
-    }
-
-    return response('Plánované úlohy byly spuštěny.'.PHP_EOL.$output);
-});
+Route::get('/system/schedule/{token}', RunSchedulerController::class)->name('system.schedule');
 
 Route::name('public.')->middleware(['public.maintenance', 'redirects'])->group(function (): void {
     // Úvod

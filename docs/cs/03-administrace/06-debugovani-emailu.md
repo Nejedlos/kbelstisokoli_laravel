@@ -25,6 +25,8 @@ V dolní části stránky se zobrazuje posledních 20 řádků ze souboru `larav
 
 Pozvánky z administrace a odkazy pro obnovu hesla se odesílají synchronně přes SMTP. Třída `App\Notifications\Auth\ResetPasswordNotification` ani její potomek `UserInvitationNotification` nesmí implementovat `ShouldQueue`. Ostatní úlohy mohou nadále používat databázovou frontu.
 
+Záznam o přípravě pozvánky nebo obnovy hesla identifikuje účet podle interního ID. Samotný odkaz s tokenem je součástí odeslané zprávy. Výkonnostní log uvádí šablonu trasy bez konkrétních parametrů a hodnot dotazu.
+
 Při opravě starší produkční verze nestačí zkontrolovat lokální kód: ověřte také nasazenou třídu a notifikaci získanou přes binding Filamentu. Změna se vztahuje na nové požadavky; dříve uložené úlohy zůstávají ve frontě. U starých odkazů může mezitím vypršet platnost, proto po opravě vyžádejte nový reset nebo odešlete novou pozvánku.
 
 ## Související soubory

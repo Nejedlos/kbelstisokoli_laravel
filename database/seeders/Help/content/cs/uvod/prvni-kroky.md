@@ -26,3 +26,9 @@ Přímo z administrace se můžete přepnout na veřejný web nebo do členské 
 
 > [!TIP]
 > **Vždy aktuální údaje:** Prosíme, zkontrolujte si v sekci „Můj profil“, zda jsou vaše kontaktní údaje aktuální. Správný e-mail a telefon jsou klíčové pro klubovou komunikaci.
+
+
+## 5. Vyhledávání a soukromí
+Ve členském vyhledávání najdete odkazy na profil, docházku, platby a další dostupné stránky. Odpověď AI neobsahuje skutečné osobní údaje, platby ani oznámení jiného člena. Vlastní údaje otevřete přímo na příslušné stránce po přihlášení.
+
+V administraci zůstává standardní hledání členů a dalších záznamů podle vašich oprávnění. AI část doplňuje technickou dokumentaci pro oprávněné uživatele administrace. Návody určené konkrétním rolím hledejte v samostatné **Nápovědě**.

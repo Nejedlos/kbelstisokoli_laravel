@@ -58,6 +58,12 @@ z místních zápasů. Plný import zachovává kompatibilní fallback na starš
 Každé uložení tabulky zneplatní cache statistik povolených konfigurací pouze pro
 danou URL a sezónu, včetně samostatné hodinové synchronizace tabulek.
 
+Kontrola konzistence používá stejný řádek aktuální tabulky jako souhrn týmu.
+Řádek musí jednoznačně odpovídat sezóně, URL soutěže a názvu týmu ve zdroji.
+Plný import může při chybějícím řádku použít uložený souhrn z konfigurace.
+Neshodu eviduje administrace a do logu se zapisuje při prvním výskytu nebo při
+změně hodnot.
+
 1.  **Fáze 1: Sezónní přehled (`SyncTeamSeasonJob`)**
     - Stáhne soupisku týmu.
     - Stáhne seznam zápasů (termíny, soupeři, výsledky).

@@ -19,6 +19,9 @@ Každé album představuje jednu událost (např. zápas U12 nebo vánoční ve�
 ## Knihovna médií (MediaAssets)
 Pokud potřebujete nahrát jednotlivé soubory (např. dokument PDF s řády klubu nebo logo), použijte sekci **Knihovna médií**. Tyto soubory pak můžete odkazovat v textu aktualit.
 
+### Přístup k souborům
+U knihovny médií nastavte úroveň **Public**, **Member** nebo **Private**. Členské a soukromé soubory vyžadují odpovídající oprávnění. Pokud má starší záznam neznámou nebo chybějící úroveň, stahování je zablokované; opravte nastavení záznamu. Výběr obrázku jako profilového avataru zachová originál v galerii.
+
 ## Doporučení
 - **Velikost**: Fotky nahrávejte v rozumném rozlišení (např. 1920px na delší straně). Systém je při zobrazení na mobilu automaticky zmenší, ale příliš velké originály zpomalují nahrávání.
 - **Popis**: U alba uveďte stručný popis, o jakou akci šlo – pomůže to vyhledávání.

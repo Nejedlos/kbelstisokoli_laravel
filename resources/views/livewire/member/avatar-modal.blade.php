@@ -136,6 +136,10 @@ class="fixed inset-0 z-50 overflow-y-auto"
                 </button>
             </div>
 
+            @error('avatarFile')
+                <p role="alert" class="m-4 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+
             <div x-show="!confirmingDelete && !confirmingSystemDelete" class="flex flex-col">
                 <!-- 1. SECTION: EDITOR (Top) -->
                     <div class="p-4 sm:p-8 bg-slate-50/50 border-b border-slate-100 min-h-[250px] sm:min-h-[350px] flex flex-col items-center justify-center relative">

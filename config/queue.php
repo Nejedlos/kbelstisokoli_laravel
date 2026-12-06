@@ -42,7 +42,7 @@ return [
             'queue' => env('DB_QUEUE', 'default'),
             // Musí být delší než timeout nejpomalejšího jobu, jinak se
             // stejná práce zpracuje souběžně a nakonec spadne na max. pokusech.
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 300),
+            'retry_after' => max(660, (int) env('DB_QUEUE_RETRY_AFTER', 660)),
             'after_commit' => false,
         ],
 

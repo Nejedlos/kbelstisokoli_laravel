@@ -12,6 +12,7 @@ Funkce umožňuje superadminovi dočasně se přihlásit jako jakýkoliv jiný u
     - `admin.impersonate.stop` (`/admin/impersonate-stop`) - Ukončí impersonaci a vrátí se k původnímu adminovi.
     - `admin.impersonate.search` - AJAX vyhledávání uživatelů pro UI select.
 - **Session:** Původní ID admina se ukládá do session pod klíčem `impersonated_by`.
+- **HTTP a audit:** Zahájení i ukončení používá výhradně `POST` s CSRF ochranou; `GET` identitu nemění. První strany UI odesílají formuláře (v tabulce Filament `postToUrl`). Auditní log obsahuje ID aktéra a cílového uživatele, nikdy identifikátor session.
 
 ### UI prvky
 - **Topbar (Admin):** Ikona "tajného agenta" (`fa-user-secret`) v horní liště administrace otevírá vyhledávací pole pro rychlou impersonaci.

@@ -15,3 +15,7 @@ V administraci otevřete **Reálná docházka** a vyberte trénink, zápas nebo 
 Zaškrtávání ani hromadné označení potvrzených samo nevystavuje platby. Akce **Finalizovat docházku a vygenerovat platby** má samostatné potvrzení. Doplňuje nezapsané absence členů týmů podle stávajících pravidel a zpracuje účtování podle sezóny a tarifů.
 
 Před finalizací zkontrolujte skutečně přítomné i omluvenky. Pozdější změna checkboxu automaticky neruší již vystavené platby.
+
+## Přehled v členské sekci
+
+Přihlášení členové mohou ve **Statistikách docházky** porovnat všechny týmy. Žebříčky ukazují jména hráčů a součty potvrzených účastí. Účasti z importu jsou uvedené zvlášť. Osobní historie jednotlivých akcí zůstává u příslušného člena a týmové srovnání nezobrazuje trenérské poznámky.

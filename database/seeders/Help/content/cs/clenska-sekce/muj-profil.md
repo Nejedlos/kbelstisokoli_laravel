@@ -14,6 +14,11 @@ Sekce je rozdělena do několika logických bloků:
 2. Upravte požadovaná pole (např. nové telefonní číslo).
 3. Klikněte na tlačítko **Uložit změny**.
 
+### Profilová fotografie
+Vlastní avatar můžete nahrát, změnit nebo odstranit. Fotografii jiného člena upravuje pouze správce uživatelů; samotná role trenéra nebo redaktora k tomu nestačí. Výběrem obrázku z klubové galerie vznikne vaše kopie a společný obrázek zůstane dostupný ostatním.
+
+Oříznutá fotografie musí být JPEG, PNG nebo WebP, nejvýše 10 MB a 4096 × 4096 bodů. Pokud soubor není platný, uvidíte hlášení a vaše původní fotografie zůstane zachovaná.
+
 ## Časté chyby
 - **Pole nelze upravit:** Některá pole jsou z bezpečnostních a legislativních důvodů (GDPR, ČBF matrika) zamknutá pro editaci. Pokud v nich máte chybu, kontaktujte prosím sekretáře klubu.
 - **Nenahraná fotka:** Trenéři ocení, pokud máte aktuální profilovou fotku. Usnadňuje jim to orientaci v soupisce (zejména u nových dětí).

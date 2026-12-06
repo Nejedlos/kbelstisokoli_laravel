@@ -2,6 +2,12 @@
 
 Tento dokument popisuje, jak správně spravovat a nasazovat CSS a JavaScriptové assety v projektu Kbelští sokoli.
 
+## Požadavky runtime
+
+Pro opakovatelný build používejte aktuální LTS Node.js; ověřený build proběhl na Node.js 26.14.0 a npm 11.21.3. Minimální verze je daná Vite: Node.js `20.19+` nebo `22.12+` (viz `engines` v `package.json`). Před buildem na čistém prostředí instalujte přes `npm ci`.
+
+Projekt používá soukromý balíček Font Awesome. Token se nepíše do repozitáře; CI či lokální prostředí musí při instalaci poskytnout `FONTAWESOME_TOKEN` podle `.npmrc`.
+
 > DŮLEŽITÉ – ZLATÉ PRAVIDLO (PO KAŽDÉ ÚPRAVĚ VZHLEDU)
 >
 > Po jakékoliv změně souborů CSS/JS (úprava stylů, přidání třídy, změna skriptu, nový import atd.) MUSÍTE spustit:

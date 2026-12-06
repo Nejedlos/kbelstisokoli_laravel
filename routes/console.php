@@ -92,7 +92,7 @@ Schedule::call(function (ScheduledQueueWorker $worker): void {
 })
     ->name('queue-worker-maintenance')
     ->everyMinute()
-    ->withoutOverlapping(5)
+    ->withoutOverlapping(13)
     ->onOneServer();
 
 Schedule::call(fn () => Artisan::call('rsvp:reminders'))

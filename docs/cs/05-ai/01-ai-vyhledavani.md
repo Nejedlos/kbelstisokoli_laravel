@@ -14,9 +14,9 @@ Tento dokument popisuje implementaci AI vyhledávání v projektu Kbelští soko
   - Sloupce: `type`, `source`, `title`, `url`, `locale`, `content`, `checksum`, timestamps.
   - Volitelný FULLTEXT index pro MySQL.
 - Indexery (v `App\Services\AiIndexService`):
-  - Blade views: `resources/views/member/**`, `resources/views/filament/**`.
-  - Filament: Automatická extrakce navigace, Resources a Pages (včetně schémat formulářů).
-  - Dokumentace: `docs/**.md`.
+  - Členská sekce: pouze přeložené názvy a URL navigace (`member.navigation`), bez vykreslování účtu.
+  - Filament: skutečné záznamy zůstávají v autorizovaném Eloquent hledání, neindexují se do sdíleného obsahu.
+  - Dokumentace: `docs/**.md`, dostupná pouze oprávněným uživatelům administrace.
 - Vyhledání kontextu: `LIKE` vyhledávání v `title`, `keywords` (AI generovaná synonyma) a `content` s váženým scoringem.
 - Generování odpovědi: `App\Services\AiSearchService` (OpenAI Chat Completions) s vloženým lokálním kontextem.
 - Integrace: `AiGlobalSearchProvider` registrovaný ve Filamentu pro nativní vyhledávání.
@@ -68,8 +68,8 @@ php artisan ai:index --enrich
 php artisan ai:index --force --enrich
 ```
 - Co se indexuje:
-  - Filament: Navigace, Stránky, Resources (texty z formulářů a tabulek).
-  - Member sekce: Stránky definované v routách.
+  - Filament: sdílené kopie záznamů se nevytvářejí; administrativní reindex uklidí staré dokumenty.
+  - Member sekce: názvy a URL pevných tras, nikoliv obsah účtů.
   - Frontend: Veřejné stránky a aktuality.
   - Markdown: `docs/` – očištěný text (pouze při explicitním vyžádání sekce `documentation`).
 
@@ -85,7 +85,7 @@ php artisan ai:index --locale=cs --no-interaction
 - Pokud používáte více jazyků, spusťte indexaci pro každý jazyk.
 
 ## 9. Bezpečnost a limity
-- AI pracuje jen s lokálním, veřejně dostupným (v projektu) kontextem. Neodesíláme interní tajné klíče.
+- Povolený kontext se filtruje před výběrem výsledků podle typu, sekce a oprávnění. Staré kopie admin/member records se nevrací ani neodesílají k AI obohacení. Přesná pravidla a postup úklidu jsou v [pravidlech vyhledávání](../03-administration/search.md).
 - Pokud se odpověď nedaří vygenerovat (např. vypršel limit), uživatel je vyzván k přeformulování dotazu.
 
 ## 10. Použité příkazy (Non-interactive Workflow)

@@ -19,9 +19,7 @@ class UserMergeServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Mocking StatisticSyncService to avoid deep dependencies
-        $mock = $this->createMock(StatisticSyncService::class);
-        $this->service = new UserMergeService($mock);
+        $this->service = new UserMergeService($this->createStub(StatisticSyncService::class));
     }
 
     public function test_merging_users_with_conflicting_relationships()

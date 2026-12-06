@@ -28,19 +28,9 @@ class AiGlobalSearchProvider implements GlobalSearchProvider
 
     protected function addAiResults(GlobalSearchResults $results, string $query, string $locale): void
     {
-        // Priorita: Title (LIKE %) > Keywords (JSON) > Content (LIKE %)
-        // Omezíme na admin dokumenty a dokumentaci
         $documents = AiDocument::where('locale', $locale)
-            ->where(function ($q) {
-                $q->where('type', 'like', 'admin.%')
-                    ->orWhere('type', 'like', 'documentation.%');
-            })
-            ->where(function ($q) use ($query) {
-                $q->where('title', 'LIKE', "%{$query}%")
-                    ->orWhere('content', 'LIKE', "%{$query}%")
-                    ->orWhere('keywords', 'LIKE', "%{$query}%")
-                    ->orWhere('summary', 'LIKE', "%{$query}%");
-            })
+            ->visibleInSearch('admin', auth()->user())
+            ->matchingText($query)
             ->orderBy('title')
             ->limit(10)
             ->get();

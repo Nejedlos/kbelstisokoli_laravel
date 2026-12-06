@@ -22,6 +22,10 @@ class CronController extends Controller
             return response()->json(['status' => 'unauthorized'], 401);
         }
 
+        if (! config('app.schedule_http_enabled')) {
+            return response()->noContent();
+        }
+
         try {
             // Spuštění scheduleru
             Artisan::call('schedule:run');

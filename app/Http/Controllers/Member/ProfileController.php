@@ -137,6 +137,7 @@ class ProfileController extends Controller
 
         $user
             ->addMedia($path)
+            ->preservingOriginal()
             ->usingFileName('avatar-from-asset-'.time().'.'.$media->extension)
             ->toMediaCollection('avatar');
 

@@ -6,10 +6,13 @@ use App\Models\CronLog;
 use App\Models\CronTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\FailOnTimeout;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
 
+#[FailOnTimeout]
 class RunCronTaskJob implements ShouldQueue
 {
     use Queueable;
@@ -50,8 +53,12 @@ class RunCronTaskJob implements ShouldQueue
         try {
             // Spuštění Artisan příkazu
             // Poznámka: Pokud command obsahuje argumenty, Artisan::call je zvládne
-            Artisan::call($this->task->command);
+            $exitCode = Artisan::call($this->task->command);
             $output = Artisan::output();
+
+            if ($exitCode !== 0) {
+                throw new RuntimeException("Artisan returned exit code {$exitCode}.");
+            }
 
             $log->update([
                 'finished_at' => now(),
@@ -72,6 +79,7 @@ class RunCronTaskJob implements ShouldQueue
             $log->update([
                 'finished_at' => now(),
                 'status' => 'failed',
+                'output' => $output ?? null,
                 'error_message' => $e->getMessage()."\n".$e->getTraceAsString(),
                 'duration_ms' => (int) ((microtime(true) - $startTime) * 1000),
             ]);

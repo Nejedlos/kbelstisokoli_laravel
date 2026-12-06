@@ -174,26 +174,11 @@ Tyto varianty jsou určené jen pro ruční obnovu. Automatický release z `main
 
 ---
 
-### Odolnost proti chybám a kompatibilita databáze (DŮLEŽITÉ)
-Vzhledem k tomu, že hosting Webglobe využívá starší verze MySQL/MariaDB (bez podpory nativního typu `JSON` a bez sloupce `generation_expression` v `information_schema.columns`), je v projektu **zakázáno** používat v migracích následující metody Laravelu 12:
-- `$table->json('column_name')` – místo toho používejte `$table->longText('column_name')`. Laravel automaticky zvládne přetypování v modelech (casts).
-- `Schema::hasColumn` / `Schema::hasColumns`
-- `->change()` (např. `$table->string('name')->nullable()->change()`)
+### Kompatibilita databáze
 
-Tyto metody vyžadují hloubkovou introspekci schématu, která na tomto hostingu selhává. Místo nich:
+Hlavní databáze na Webglobe k 6. 12. 2026 používá Percona/MySQL 8.0.46-37. Laravel zjišťuje skutečnou verzi každého MySQL připojení při připojení. Případné explicitní hodnoty `DB_VERSION` a `DB_VERSION_OLD` musí přesně odpovídat příslušnému serveru. Po změně konfigurace obnovte konfigurační cache. Historická hodnota `5.7.0` může na MySQL 8 způsobit zamítnutí parametru `NO_AUTO_CREATE_USER`.
 
-**Řešení introspekce schématu:**
-Pokud se v aplikaci nebo při spouštění Artisan příkazů (např. `model:show`) objeví chyba `Unknown column 'generation_expression'`, je to způsobeno pokusem o moderní introspekci na starší databázi. 
-Pro vyřešení tohoto problému je v `config/database.php` přidána podpora pro parametr `version`. V `.env` na produkci musí být nastaveno:
-```env
-DB_VERSION=5.7.0
-```
-Tím se Laravelu 12 sdělí, aby nepoužíval moderní sloupce v dotazech na `information_schema`.
-
-1. **Přidávání sloupců:** Provádějte přímo v `Schema::table` bez předchozí kontroly existence sloupce.
-2. **Změna typu sloupce:** Pokud je změna nezbytná, upravte původní `create` migraci (pokud ještě neproběhla na produkci) nebo použijte `DB::statement("ALTER TABLE ... MODIFY ...")`.
-
-Všechny stávající migrace byly k 25. 2. 2026 upraveny tak, aby byly s tímto omezením kompatibilní. Pokud v budoucnu narazíte na chybu `SQLSTATE[42000]: Syntax error or access violation: 1064 ... for column ... json`, je to právě kvůli tomuto omezení.
+Nové migrace musí být opakovatelné a zachovávat data. Pro JSON pole nadále používejte `longText` s Eloquent castem, dokud nebude ověřena společná politika podporovaných databází. Testujte změnu schématu na prázdné i reprezentativní existující databázi.
 
 Oba příkazy (`app:production:setup` a `app:deploy`) jsou vybaveny **automatickou detekcí verzí**.
 - Pokud je v konfiguraci nastaveno obecné `node`, systém se při každém běhu pokusí na serveru najít verzi 20+ (např. `node22`, `node20` nebo `/usr/bin/node`).

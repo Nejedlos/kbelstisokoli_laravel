@@ -129,6 +129,7 @@ return [
         'title' => 'Můj profil',
         'subtitle' => 'Zde si můžete upravit své kontaktní údaje a nastavení účtu.',
         'avatar' => [
+            'invalid_crop' => 'Oříznutý obrázek musí být platný JPEG, PNG nebo WebP, nejvýše 10 MB a 4096 × 4096 bodů.',
             'title' => 'Avatar',
             'change' => 'Změnit',
             'hint' => 'Nahrajte svou fotku nebo si vyberte jeden z našich klubových avatarů.',

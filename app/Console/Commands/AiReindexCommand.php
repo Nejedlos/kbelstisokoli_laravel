@@ -83,7 +83,7 @@ class AiReindexCommand extends Command
 
             if ($enrich) {
                 $this->info("Enriching documents with AI summary and keywords for locale '{$l}'".($section ? " section '{$section}'" : '').'...');
-                $query = AiDocument::where('locale', $l);
+                $query = AiDocument::where('locale', $l)->safeForSharedIndex()->where('is_active', true);
 
                 if ($section) {
                     $query->where('section', $section);

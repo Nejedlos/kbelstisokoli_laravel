@@ -2,16 +2,11 @@
 
 namespace App\Services;
 
-use App\Filament\Resources\PhotoPools\PhotoPoolResource;
 use App\Models\AiDocument;
 use App\Models\HelpArticle;
 use App\Models\Page;
-use App\Models\PhotoPool;
 use App\Models\Post;
 use App\Models\User;
-use Filament\Facades\Filament;
-use Filament\Schemas\Schema;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
@@ -96,6 +91,10 @@ class AiIndexService
      */
     public function enrichWithAi(AiDocument $doc): bool
     {
+        if (! $doc->isSafeForSharedIndex() || ! $doc->is_active) {
+            return false;
+        }
+
         $settings = $this->aiSettings->getSettings();
         if (! ($settings['enabled'] ?? true)) {
             return false;
@@ -207,7 +206,7 @@ Mustíš vrátit POUZE validní JSON. Nic jiného.
         $data['is_active'] = true;
 
         if ($existing) {
-            if ($force || $existing->content_hash !== $contentHash || ($data['checksum'] ?? null) !== $existing->checksum) {
+            if ($force || $existing->type !== $data['type'] || $existing->content_hash !== $contentHash || ($data['checksum'] ?? null) !== $existing->checksum) {
                 $existing->update($data);
                 $this->updateChunks($existing);
             } else {
@@ -262,307 +261,14 @@ Mustíš vrátit POUZE validní JSON. Nic jiného.
 
     private function indexFilament(string $locale, ?\Closure $onProgress = null, bool $force = false): int
     {
-        $count = 0;
-        Log::info('AI Indexing: [Filament] Starting...');
-        $admin = null;
-        try {
-            $admin = User::role('admin')->first() ?: User::find(1);
-        } catch (\Throwable $e) {
-            $admin = User::find(1);
-        }
-
-        // 0. Indexování Photo Poolů
-        $pools = PhotoPool::all();
-        Log::info('AI Indexing: [Filament] Indexing '.$pools->count().' PhotoPools');
-        foreach ($pools as $pool) {
-            $title = $pool->getTranslation('title', $locale);
-            $description = $pool->getTranslation('description', $locale);
-            $url = PhotoPoolResource::getUrl('edit', ['record' => $pool]);
-
-            $dateStr = '';
-            if ($pool->event_date) {
-                if ($pool->event_date->day === 1 && $pool->event_date->month === 1) {
-                    $dateStr = $pool->event_date->format('Y');
-                } else {
-                    $dateStr = $pool->event_date->format('d.m.Y');
-                }
-            }
-
-            $content = "Photo Pool (Galerie): {$title}. Datum: {$dateStr}. Popis: {$description}. Typ: {$pool->event_type}.";
-
-            if ($onProgress) {
-                $size = strlen($content);
-                $onProgress("PhotoPool: {$title} [internal, {$size} chars]");
-            }
-
-            $this->updateOrCreateDocument([
-                'type' => 'admin.resource',
-                'source' => 'PhotoPool:'.$pool->id,
-                'title' => [$locale => (string) $title],
-                'url' => $url,
-                'locale' => $locale,
-                'content' => [$locale => $content],
-                'checksum' => hash('sha256', $content.$url),
-                'metadata' => ['group' => __('admin.navigation.groups.media'), 'model' => 'PhotoPool', 'id' => $pool->id],
-            ], $force);
-            $count++;
-        }
-
-        // Indexování stránek (Pages)
-        $pages = Filament::getPanel('admin')->getPages();
-        Log::info('AI Indexing: [Filament] Indexing '.count($pages).' Pages');
-        foreach ($pages as $pageClass) {
-            try {
-                // Přeskočíme naši AI vyhledávací stránku
-                if (str_contains($pageClass, 'AiSearch')) {
-                    continue;
-                }
-
-                $page = app($pageClass);
-                $title = $page->getTitle() ?: $pageClass;
-                $url = $pageClass::getUrl();
-
-                // Zkusíme vyrenderovat obsah přes URL (Render-then-Analyze)
-                $content = $this->renderUrl($url, $admin);
-                $status = 'rendered';
-
-                // Pokud rendering nic nevrátil, zkusíme aspoň extrakci ze schématu (fallback)
-                if (empty($content)) {
-                    $status = 'schema';
-                    // EXTRAKCE ZE SCHÉMATU (Formuláře na stránkách)
-                    try {
-                        if (method_exists($page, 'form')) {
-                            $schema = app(Schema::class);
-                            $page->form($schema);
-                            $content .= $this->extractTextsFromSchema($schema);
-                        }
-                    } catch (\Throwable $e) {
-                    }
-                }
-
-                if ($onProgress) {
-                    $size = strlen($content);
-                    $onProgress("Page: {$title} [{$status}, {$size} chars]");
-                }
-
-                // Zkusíme získat informaci o umístění v menu
-                $group = null;
-                if (method_exists($pageClass, 'getNavigationGroup')) {
-                    $group = (string) $pageClass::getNavigationGroup();
-                }
-
-                $navigationInfo = $group ? "Sekce administrace: {$group}. " : '';
-                $typeInfo = 'Typ: '.($page->getTitle() ?: 'Administrační stránka').'. ';
-
-                $this->updateOrCreateDocument([
-                    'type' => 'admin.resource',
-                    'source' => $pageClass,
-                    'title' => (string) $title,
-                    'url' => $url,
-                    'locale' => $locale,
-                    'content' => $navigationInfo.$typeInfo.($content ?: 'Administrační stránka '.$title),
-                    'checksum' => hash('sha256', $content.$url.$group),
-                    'metadata' => ['group' => $group],
-                ], $force);
-                $count++;
-            } catch (\Throwable $e) {
-                Log::error("AI Indexing: Error indexing page {$pageClass}: ".$e->getMessage());
-
-                continue;
-            } finally {
-                gc_collect_cycles();
-            }
-        }
-
-        // Indexování resources
-        $resources = Filament::getPanel('admin')->getResources();
-        Log::info('AI Indexing: [Filament] Indexing '.count($resources).' Resources');
-        foreach ($resources as $resourceClass) {
-            try {
-                $title = $resourceClass::getNavigationLabel();
-                $url = $resourceClass::getUrl();
-                $group = $resourceClass::getNavigationGroup();
-
-                // Pro resource zkusíme vyrenderovat index stránku
-                $content = $this->renderUrl($url, $admin);
-                $status = 'rendered';
-
-                // Fallback na extrakci ze schématu
-                if (empty($content)) {
-                    $status = 'schema';
-                    $content = "Správa sekce {$title}. Zde můžete přidávat, upravovat nebo mazat záznamy. ";
-                    try {
-                        $schema = app(Schema::class);
-                        $resourceClass::form($schema);
-                        $schemaTexts = $this->extractTextsFromSchema($schema);
-                        if ($schemaTexts) {
-                            $content .= 'Formulář obsahuje: '.$schemaTexts.'. ';
-                        }
-                    } catch (\Throwable $e) {
-                    }
-                }
-
-                if ($onProgress) {
-                    $size = strlen($content);
-                    $onProgress("Resource: {$title} [{$status}, {$size} chars]");
-                }
-
-                $navigationInfo = $group ? "Sekce administrace: {$group}. " : '';
-                $typeInfo = 'Typ: '.($title ?: 'Resource').'. ';
-
-                $this->updateOrCreateDocument([
-                    'type' => 'admin.resource',
-                    'source' => $resourceClass,
-                    'title' => (string) $title,
-                    'url' => $url,
-                    'locale' => $locale,
-                    'content' => $navigationInfo.$typeInfo.$content,
-                    'checksum' => hash('sha256', $resourceClass.$url.$group.$content),
-                    'metadata' => ['group' => $group],
-                ], $force);
-                $count++;
-            } catch (\Throwable $e) {
-                Log::error("AI Indexing: Error indexing resource {$resourceClass}: ".$e->getMessage());
-
-                continue;
-            } finally {
-                gc_collect_cycles();
-            }
-        }
-
-        return $count;
-    }
-
-    private function extractTextsFromSchema($schema): string
-    {
-        if (! $schema) {
-            return '';
-        }
-        $texts = [];
-        $components = method_exists($schema, 'getComponents') ? $schema->getComponents() : [];
-        $this->collectComponentTexts($components, $texts);
-
-        return implode('; ', array_filter(array_unique($texts)));
-    }
-
-    private function collectComponentTexts(array $components, array &$texts): void
-    {
-        foreach ($components as $component) {
-            if (! is_object($component)) {
-                continue;
-            }
-
-            // Label
-            if (method_exists($component, 'getLabel')) {
-                $label = $component->getLabel();
-                if ($label instanceof Htmlable) {
-                    $label = $label->toHtml();
-                }
-                $label = strip_tags((string) $label);
-                if ($label && ! str_contains($label, 'filament::')) {
-                    $texts[] = $label;
-                }
-            }
-
-            // Heading / Title (pro sekce/karty)
-            foreach (['getHeading', 'getTitle', 'getLabel'] as $method) {
-                if (method_exists($component, $method)) {
-                    $val = $component->$method();
-                    if ($val instanceof Htmlable) {
-                        $val = $val->toHtml();
-                    }
-                    $val = strip_tags((string) $val);
-                    if ($val && ! str_contains($val, 'filament::')) {
-                        $texts[] = $val;
-                    }
-                }
-            }
-
-            // Placeholder
-            if (method_exists($component, 'getPlaceholder')) {
-                $placeholder = strip_tags((string) $component->getPlaceholder());
-                if ($placeholder) {
-                    $texts[] = $placeholder;
-                }
-            }
-
-            // Description / Helper Text
-            foreach (['getDescription', 'getHelperText'] as $method) {
-                if (method_exists($component, $method)) {
-                    $val = $component->$method();
-                    if ($val instanceof Htmlable) {
-                        $val = $val->toHtml();
-                    }
-                    $val = strip_tags((string) $val);
-                    if ($val) {
-                        $texts[] = $val;
-                    }
-                }
-            }
-
-            // Rekurze
-            $children = [];
-            if (method_exists($component, 'getChildComponents')) {
-                $children = $component->getChildComponents();
-            } elseif (method_exists($component, 'getComponents')) {
-                $children = $component->getComponents();
-            }
-
-            if (! empty($children)) {
-                $this->collectComponentTexts($children, $texts);
-            }
-        }
-    }
-
-    private function extractTextsFromTable($table): string
-    {
-        if (! $table) {
-            return '';
-        }
-        $texts = [];
-
-        // Sloupce
-        if (method_exists($table, 'getColumns')) {
-            foreach ($table->getColumns() as $column) {
-                if (method_exists($column, 'getLabel')) {
-                    $label = strip_tags((string) $column->getLabel());
-                    if ($label && ! str_contains($label, 'filament::')) {
-                        $texts[] = $label;
-                    }
-                }
-            }
-        }
-
-        // Filtry
-        if (method_exists($table, 'getFilters')) {
-            foreach ($table->getFilters() as $filter) {
-                if (method_exists($filter, 'getLabel')) {
-                    $label = strip_tags((string) $filter->getLabel());
-                    if ($label) {
-                        $texts[] = $label;
-                    }
-                }
-            }
-        }
-
-        return implode(', ', array_filter(array_unique($texts)));
+        // Record content belongs to Filament's policy-aware Eloquent search, never a shared index.
+        return 0;
     }
 
     private function indexMemberSection(string $locale, ?\Closure $onProgress = null, bool $force = false): int
     {
         $count = 0;
         Log::info('AI Indexing: [Member] Starting...');
-        $member = null;
-        try {
-            // Pro indexaci členské sekce použijeme admina (má přístup i k trenérským přehledům)
-            // nebo prvního hráče s verifikovaným e-mailem.
-            $member = User::role('admin')->first()
-                      ?: User::role('player')->whereNotNull('email_verified_at')->first()
-                      ?: User::find(1);
-        } catch (\Throwable $e) {
-            $member = User::find(1);
-        }
-
         $routes = [
             'member.dashboard' => ['title' => __('admin.navigation.pages.member_section')],
             'member.attendance.index' => ['title' => __('member.attendance.title')],
@@ -581,9 +287,9 @@ Mustíš vrátit POUZE validní JSON. Nic jiného.
             try {
                 $url = route($routeName);
 
-                // Renderování stránky (Render-then-Analyze)
-                $content = $this->renderUrl($url, $member);
-                $status = $content ? 'rendered' : 'empty';
+                // Navigation contains translated labels only, never a rendered user's page.
+                $content = $info['title'];
+                $status = 'navigation';
 
                 if ($onProgress) {
                     $size = strlen($content);
@@ -591,12 +297,15 @@ Mustíš vrátit POUZE validní JSON. Nic jiného.
                 }
 
                 $this->updateOrCreateDocument([
-                    'type' => 'member.resource',
+                    'type' => 'member.navigation',
                     'source' => $routeName,
                     'title' => $info['title'],
                     'url' => $url,
                     'locale' => $locale,
                     'content' => $content ?: $info['title'],
+                    'summary' => $info['title'],
+                    'keywords' => [],
+                    'metadata' => [],
                     'checksum' => hash('sha256', ($content ?: '').$url),
                 ], $force);
                 $count++;
@@ -949,37 +658,18 @@ Mustíš vrátit POUZE validní JSON. Nic jiného.
         }
 
         $queryBuilder = AiDocument::query()
-            ->where('locale', $locale)
-            ->where('is_active', true);
-
-        if ($section) {
-            $queryBuilder->where(function ($w) use ($section) {
-                $w->where('section', $section)
-                    ->orWhere('section', 'documentation')
-                    ->orWhere('section', 'help');
-            });
-        }
+            ->visibleInSearch($section, auth()->user())
+            ->where('locale', $locale);
 
         $candidates = $queryBuilder->where(function ($w) use ($q, $words, $stems) {
-            // 1. Prioritní shoda s celým dotazem
-            $w->where('title', 'LIKE', '%'.$q.'%')
-                ->orWhere('content', 'LIKE', '%'.$q.'%')
-                ->orWhere('keywords', 'LIKE', '%'.$q.'%')
-                ->orWhere('summary', 'LIKE', '%'.$q.'%');
+            $w->matchingText($q);
 
-            // 2. Shoda s jednotlivými slovy
             foreach ($words as $word) {
-                $w->orWhere('title', 'LIKE', '%'.$word.'%')
-                    ->orWhere('content', 'LIKE', '%'.$word.'%')
-                    ->orWhere('keywords', 'LIKE', '%'.$word.'%')
-                    ->orWhere('summary', 'LIKE', '%'.$word.'%');
+                $w->orWhere(fn ($matches) => $matches->matchingText($word));
             }
 
-            // 3. Shoda s kmeny (stemming)
             foreach ($stems as $stem) {
-                $w->orWhere('title', 'LIKE', '%'.$stem.'%')
-                    ->orWhere('keywords', 'LIKE', '%'.$stem.'%')
-                    ->orWhere('summary', 'LIKE', '%'.$stem.'%');
+                $w->orWhere(fn ($matches) => $matches->matchingText($stem, ['title', 'keywords', 'summary']));
             }
         })
             ->limit(100)
@@ -1068,46 +758,23 @@ Mustíš vrátit POUZE validní JSON. Nic jiného.
      */
     public function renderUrl(string $url, ?User $user = null): string
     {
-        // Vytvoříme request pro danou URL
-        $request = Request::create($url, 'GET');
-
-        if ($user) {
-            Auth::login($user);
-            Auth::shouldUse('web');
-            Auth::setUser($user);
-
-            // Podvržení uživatele přímo do requestu pro middleware Authenticate a auth()->user()
-            $request->setUserResolver(fn () => $user);
-
-            // Pro jistotu nastavíme uživatele i do guardu
-            Auth::guard('web')->setUser($user);
-
-            // Pokusíme se zajistit session, pokud je k dispozici
-            try {
-                $request->setLaravelSession(session()->driver());
-            } catch (\Throwable $e) {
-                // V CLI nemusí být session driver k dispozici
-            }
+        // A shared index must never render an authenticated account or alter its session.
+        if ($user || Auth::check()) {
+            return '';
         }
+
+        $request = Request::create($url, 'GET');
 
         // Předáme informaci o jazyku do requestu pro middleware
         $locale = App::getLocale();
         $request->cookies->set('filament_language_switch_locale', $locale);
 
         try {
-            // Dočasně vypneme middleware pro tento interní request, abychom se vyhnuli redirectům na login
-            // a dalším komplikacím s autentizací v CLI. Jelikož indexaci spouští administrátor,
-            // předpokládáme, že má právo k obsahu přistoupit.
-            app()->instance('middleware.disable', true);
-
-            // Podvrhneme prázdný ErrorBag, protože ShareErrorsFromSession middleware je vypnutý
+            // Provide an empty ErrorBag for rendering outside a browser request.
             View::share('errors', new ViewErrorBag);
 
             // Použijeme app()->handle pro interní zpracování requestu bez sítě
             $response = app()->handle($request);
-
-            // Vrátíme původní stav (pro jistotu, i když instance je per-request)
-            app()->forgetInstance('middleware.disable');
 
             if (! $response->isSuccessful()) {
                 if ($response->isRedirection()) {
@@ -1126,10 +793,6 @@ Mustíš vrátit POUZE validní JSON. Nic jiného.
             Log::error("Rendering failed for {$url}: ".$e->getMessage());
 
             return '';
-        } finally {
-            if ($user) {
-                Auth::logout();
-            }
         }
     }
 

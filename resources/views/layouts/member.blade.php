@@ -608,11 +608,6 @@
             <div class="bg-white/40 backdrop-blur-sm border-b border-slate-200/60 py-6 px-4 sm:px-6 md:px-10">
                 <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="flex items-start gap-4 sm:gap-6">
-                        @php
-                            $activeTeamId = app(\App\Services\Member\MemberContext::class)->getActiveTeamId();
-                            $activeTeam = $activeTeamId ? \App\Models\Team::find($activeTeamId) : null;
-                        @endphp
-
                         <div class="space-y-1">
                             <div class="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">
                                 <a href="{{ route('member.dashboard') }}" @wireNavigate class="hover:text-primary transition-colors">{{ __('nav.dashboard') }}</a>
@@ -621,11 +616,17 @@
                             </div>
                             <h1 class="text-2xl md:text-3xl font-black uppercase tracking-tight text-secondary leading-none flex flex-wrap items-center gap-3">
                                 {{ brand_text($title ?? __('nav.member_section')) }}
-                                <span class="inline-flex items-center gap-3 px-5 py-2 @if($activeTeam) bg-primary/10 border-primary/30 text-primary @else bg-secondary/10 border-secondary/30 text-secondary @endif border-2 rounded-full text-[12px] font-black uppercase tracking-[0.2em] animate-fade-in shadow-xl shadow-primary/5 transition-all">
-                                    <i class="fa-light @if($activeTeam) fa-users-viewfinder @else fa-layer-group @endif text-lg"></i>
-                                    {{ $activeTeam ? $activeTeam->name : __('member.profile.section_settings.view_all_short') }}
-                                    <span class="w-2 h-2 rounded-full @if($activeTeam) bg-primary @else bg-secondary @endif animate-pulse ml-1"></span>
-                                </span>
+                                @if($showActiveTeamBadge ?? true)
+                                    @php
+                                        $activeTeamId = app(\App\Services\Member\MemberContext::class)->getActiveTeamId();
+                                        $activeTeam = $activeTeamId ? \App\Models\Team::find($activeTeamId) : null;
+                                    @endphp
+                                    <span class="inline-flex items-center gap-3 px-5 py-2 @if($activeTeam) bg-primary/10 border-primary/30 text-primary @else bg-secondary/10 border-secondary/30 text-secondary @endif border-2 rounded-full text-[12px] font-black uppercase tracking-[0.2em] animate-fade-in shadow-xl shadow-primary/5 transition-all">
+                                        <i class="fa-light @if($activeTeam) fa-users-viewfinder @else fa-layer-group @endif text-lg"></i>
+                                        {{ $activeTeam ? $activeTeam->name : __('member.profile.section_settings.view_all_short') }}
+                                        <span class="w-2 h-2 rounded-full @if($activeTeam) bg-primary @else bg-secondary @endif animate-pulse ml-1"></span>
+                                    </span>
+                                @endif
                             </h1>
                             @if(isset($subtitle))
                                 <p class="text-[11px] sm:text-[13px] md:text-sm text-slate-500 font-medium italic opacity-80 leading-relaxed">{{ brand_text($subtitle) }}</p>

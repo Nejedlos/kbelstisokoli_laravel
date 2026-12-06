@@ -13,12 +13,16 @@ class DeploymentSafetyTest extends TestCase
     {
         $workflow = file_get_contents(base_path('.github/workflows/lint.yml'));
 
-        $this->assertStringContainsString('php artisan test --parallel --processes=4 --compact', $workflow);
+        $this->assertSame(2, substr_count($workflow, 'composer test:parallel'));
+        $composer = json_decode(file_get_contents(base_path('composer.json')), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertContains("@php vendor/bin/paratest --runner='Illuminate\\Testing\\ParallelRunner' --processes=4", $composer['scripts']['test:parallel']);
+        $this->assertStringContainsString("php: ['8.4', '8.5']", $workflow);
         $this->assertStringContainsString('runs-on: [self-hosted, macOS, ARM64, kbelstisokoli-deploy]', $workflow);
         $this->assertStringContainsString('clean: false', $workflow);
         $this->assertStringContainsString('timeout-minutes: 20', $workflow);
         $this->assertStringContainsString('Verify self-hosted toolchain', $workflow);
-        $this->assertStringContainsString('version_compare(PHP_VERSION, "8.4.0", "<")', $workflow);
+        $this->assertStringContainsString('version_compare(PHP_VERSION, "8.4.1", "<")', $workflow);
+        $this->assertStringContainsString('composer audit --locked --abandoned=report', $workflow);
         $this->assertStringContainsString('PHP memory_limit must be at least 512M for parallel tests.', $workflow);
         $this->assertStringContainsString('process.versions.node', $workflow);
         $this->assertStringContainsString('pigz --version', $workflow);

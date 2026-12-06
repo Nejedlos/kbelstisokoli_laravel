@@ -11,11 +11,13 @@ use App\Notifications\Auth\UserInvitationNotification;
 use App\Services\Auth\PasswordResetService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
@@ -30,6 +32,47 @@ class PasswordResetTest extends TestCase
     {
         $this->assertNotInstanceOf(ShouldQueue::class, new ResetPasswordNotification('token'));
         $this->assertNotInstanceOf(ShouldQueue::class, new UserInvitationNotification('token'));
+    }
+
+    public function test_auth_emails_keep_their_action_link_without_logging_it(): void
+    {
+        $user = $this->createMember();
+        $token = 'synthetic-mail-token';
+
+        $logger = \Mockery::mock(LoggerInterface::class);
+        $logger->shouldReceive('warning')->twice()
+            ->withArgs(function (string $message, array $context) use ($user, $token): bool {
+                $entry = $message.json_encode($context, JSON_THROW_ON_ERROR);
+
+                return ! str_contains($entry, $token) && ! str_contains($entry, $user->email);
+            });
+        Log::shouldReceive('channel')->twice()->with('single')->andReturn($logger);
+
+        foreach ([new ResetPasswordNotification($token), new UserInvitationNotification($token)] as $notification) {
+            $this->assertStringContainsString($token, $notification->toMail($user)->actionUrl);
+        }
+    }
+
+    public function test_performance_logging_uses_route_template_for_password_reset(): void
+    {
+        $token = 'synthetic-route-token';
+        $email = 'synthetic-reset@example.test';
+        $entries = [];
+        Log::spy();
+        Log::shouldReceive('info', 'warning')->andReturnUsing(function (string $message, array $context = []) use (&$entries): void {
+            if (str_contains($message, 'Request: GET')) {
+                $entries[] = $message.' '.$context['url'];
+            }
+        });
+
+        $this->withHeader('X-Performance-Test-Key', config('app.key'))
+            ->get(route('password.reset', ['token' => $token, 'email' => $email]))
+            ->assertOk();
+
+        $this->assertCount(1, $entries);
+        $this->assertStringContainsString('{token}', $entries[0]);
+        $this->assertStringNotContainsString($token, $entries[0]);
+        $this->assertStringNotContainsString($email, $entries[0]);
     }
 
     public function test_filament_forgot_password_sends_email_for_existing_user()

@@ -79,7 +79,7 @@ class SearchServiceTest extends TestCase
             'title' => 'Členská stránka',
             'content' => 'Obsah pro přihlášené členy klubu.',
             'locale' => 'cs',
-            'type' => 'member.resource',
+            'type' => 'member.navigation',
             'url' => '/member/stranka',
             'checksum' => 'm1',
             'source' => 'page:2',
@@ -88,11 +88,11 @@ class SearchServiceTest extends TestCase
 
         // Admin dokument
         AiDocument::create([
-            'section' => 'admin',
+            'section' => 'documentation',
             'title' => 'Admin nastavení',
             'content' => 'Konfigurace systému pro správce.',
             'locale' => 'cs',
-            'type' => 'admin.resource',
+            'type' => 'documentation.resource',
             'url' => '/admin/settings',
             'checksum' => 'a1',
             'source' => 'page:3',
@@ -107,10 +107,14 @@ class SearchServiceTest extends TestCase
         $this->assertCount(1, $results);
         $this->assertEquals('Veřejná stránka', $results->first()->title);
 
+        $this->actingAs($this->createMember());
+
         // Hledání v member sekci
         $results = $searchService->search('stránka', section: 'member');
         $this->assertCount(1, $results);
         $this->assertEquals('Členská stránka', $results->first()->title);
+
+        $this->actingAs($this->createAdmin());
 
         // Hledání v admin sekci
         $results = $searchService->search('nastavení', section: 'admin');

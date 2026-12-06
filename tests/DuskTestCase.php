@@ -18,6 +18,10 @@ abstract class DuskTestCase extends BaseTestCase
     public static function prepare(): void
     {
         if (! static::runningInSail()) {
+            if ($driver = env('DUSK_CHROMEDRIVER_BINARY')) {
+                static::useChromedriver($driver);
+            }
+
             static::startChromeDriver(['--port=9515']);
         }
     }

@@ -8,6 +8,8 @@ use App\Support\Media\VirtualAvatarAsset;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -196,6 +198,7 @@ class AvatarModal extends Component
     #[On('openAvatarModal')]
     public function open($userId = null)
     {
+        $this->resetValidation();
         if ($userId) {
             $this->userId = $userId;
         }
@@ -218,12 +221,21 @@ class AvatarModal extends Component
         $this->confirmingDelete = true;
     }
 
+    protected function avatarOwner(): User
+    {
+        $actor = auth()->user();
+        abort_unless($actor, 403);
+
+        $this->validate(['userId' => ['required', 'integer']]);
+        $user = User::findOrFail($this->userId);
+        abort_unless($actor->is($user) || $actor->can('update', $user), 403);
+
+        return $user;
+    }
+
     public function deleteAvatar()
     {
-        $user = User::find($this->userId) ?: auth()->user();
-        if (! $user || ($user->id !== auth()->id() && ! auth()->user()?->canAccessAdmin())) {
-            abort(403);
-        }
+        $user = $this->avatarOwner();
         $user->clearMediaCollection('avatar');
         $user->refresh();
 
@@ -273,28 +285,20 @@ class AvatarModal extends Component
             return;
         }
 
-        $user = User::find($this->userId) ?: auth()->user();
-        if (! $user || ($user->id !== auth()->id() && ! auth()->user()?->canAccessAdmin())) {
-            abort(403);
-        }
+        $user = $this->avatarOwner();
 
-        // Base64 to file
-        $imageData = explode(',', $croppedImageBase64);
-        if (count($imageData) < 2) {
-            return;
-        }
-
-        $decodedImage = base64_decode($imageData[1]);
-        $tempPath = 'temp/'.$this->userId.'_avatar_'.time().'.webp';
+        $decodedImage = $this->decodeCroppedAvatar($croppedImageBase64);
+        $tempPath = 'temp/'.$user->getKey().'_avatar_'.Str::uuid().'.webp';
         Storage::disk('local')->put($tempPath, $decodedImage);
         $fullPath = Storage::disk('local')->path($tempPath);
 
-        $user->addMedia($fullPath)
-            ->usingFileName('avatar-'.time().'.webp')
-            ->toMediaCollection('avatar');
-
-        // Cleanup
-        Storage::disk('local')->delete($tempPath);
+        try {
+            $user->addMedia($fullPath)
+                ->usingFileName('avatar-'.time().'.webp')
+                ->toMediaCollection('avatar');
+        } finally {
+            Storage::disk('local')->delete($tempPath);
+        }
 
         $user->refresh();
         $avatarUrl = $user->getAvatarUrl();
@@ -426,19 +430,54 @@ class AvatarModal extends Component
         imagedestroy($dst);
     }
 
+    protected function decodeCroppedAvatar(mixed $value): string
+    {
+        $invalid = fn () => ValidationException::withMessages([
+            'avatarFile' => __('member.profile.avatar.invalid_crop'),
+        ]);
+        $maxBytes = 10 * 1024 * 1024;
+        if (! is_string($value) || strlen($value) > 4 * (int) ceil($maxBytes / 3) + 32) {
+            throw $invalid();
+        }
+
+        $parts = explode(',', $value, 2);
+        $mime = match ($parts[0]) {
+            'data:image/jpeg;base64' => 'image/jpeg',
+            'data:image/png;base64' => 'image/png',
+            'data:image/webp;base64' => 'image/webp',
+            default => null,
+        };
+        if (! $mime || ! isset($parts[1])) {
+            throw $invalid();
+        }
+
+        $decoded = base64_decode($parts[1], true);
+        if ($decoded === false || $decoded === '' || strlen($decoded) > $maxBytes) {
+            throw $invalid();
+        }
+
+        $image = @getimagesizefromstring($decoded);
+        if (! $image || ($image['mime'] ?? null) !== $mime
+            || $image[0] < 1 || $image[1] < 1 || $image[0] > 4096 || $image[1] > 4096) {
+            throw $invalid();
+        }
+
+        $bitmap = @imagecreatefromstring($decoded);
+        if ($bitmap === false) {
+            throw $invalid();
+        }
+        imagedestroy($bitmap);
+
+        return $decoded;
+    }
+
     protected function saveSystemAvatar($croppedImageBase64)
     {
         if (! auth()->user()?->canAccessAdmin()) {
             abort(403);
         }
 
-        // Base64 to file
-        $imageData = explode(',', $croppedImageBase64);
-        if (count($imageData) < 2) {
-            return;
-        }
-
-        $decodedImage = base64_decode($imageData[1]);
+        $decodedImage = $this->decodeCroppedAvatar($croppedImageBase64);
 
         // 1. Kontrola duplicity (MD5) proti existujícím souborům v galerii
         $newMd5 = md5($decodedImage);

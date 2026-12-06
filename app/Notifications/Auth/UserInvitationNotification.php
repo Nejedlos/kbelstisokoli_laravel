@@ -35,9 +35,7 @@ class UserInvitationNotification extends ResetPasswordNotification
 
         Log::channel('single')->warning('DEBUG_MAIL: Preparing UserInvitation email', [
             'user_id' => $notifiable->id,
-            'email' => $notifiable->email,
             'locale' => app()->getLocale(),
-            'url' => $url,
         ]);
 
         return (new MailMessage)

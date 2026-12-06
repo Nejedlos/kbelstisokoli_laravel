@@ -31,6 +31,7 @@ return [
             ['title' => 'nav.payments', 'route' => 'member.economy.index', 'icon' => 'heroicon-o-credit-card'],
         ],
         'statistics' => [
+            ['title' => 'attendance_statistics.title', 'route' => 'member.statistics.index', 'icon' => 'heroicon-o-chart-pie'],
             ['title' => 'nav.my_statistics', 'route' => 'member.statistics.me', 'icon' => 'heroicon-o-chart-bar'],
             ['title' => 'nav.players_statistics', 'route' => 'member.statistics.players', 'icon' => 'heroicon-o-users'],
             ['title' => 'nav.matches_statistics', 'route' => 'member.statistics.matches', 'icon' => 'heroicon-o-trophy'],

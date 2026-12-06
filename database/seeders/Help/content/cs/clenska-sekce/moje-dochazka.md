@@ -29,7 +29,10 @@ Omluva ze zápasu je ještě kritičtější než z tréninku. U zápasů trené
 - V detailu zápasu uvidíte i místo konání, sraz a další pokyny od trenéra.
 
 ## Statistiky docházky
-Svoji historickou docházku a "procentuální morálku" můžete sledovat v sekci **[Moje statistiky](/member/statistics/me)**. Dobrá docházka je často klíčovým faktorem pro nominaci do důležitých utkání!
+
+Ve **[Statistikách docházky](/clenska-sekce/statistiky)** můžete porovnat všechny týmy klubu a prohlédnout si žebříčky nejaktivnějších hráčů, podíl tréninků, zápasů a klubových akcí i vlastní průběh docházky. Vyberte sezónu a případně tým. Pořadí hráčů určuje počet potvrzených účastí a importované účasti uvidíte zvlášť. Historie jednotlivých akcí uvádí pouze vaši vlastní docházku.
+
+Procento vychází ze zapsané skutečnosti, kterou klub eviduje u tréninku, zápasu nebo klubové akce. Když u celého zápasu zápis chybí, může se účast zobrazit podle importovaných statistik PBasket/ČBF. Import potvrzuje pouze účast a v přehledu má vlastní sloupec.
 
 Po uložení účasti nebo omluvy se aktualizují příslušné karty programu.
 Hromadné změny lze používat i v přehledu s více než 20 událostmi.

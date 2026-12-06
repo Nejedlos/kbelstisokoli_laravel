@@ -13,9 +13,12 @@
                 </p>
             </div>
         </div>
-        <a href="{{ route('admin.impersonate.stop') }}" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-2 shadow-sm">
+        <form method="POST" action="{{ route('admin.impersonate.stop') }}">
+            @csrf
+            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-2 shadow-sm">
             <i class="fa-light fa-arrow-rotate-left"></i>
             {{ __('permissions.stop_impersonation') }}
-        </a>
+            </button>
+        </form>
     </div>
 @endif

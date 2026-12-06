@@ -25,10 +25,15 @@
         },
         confirmImpersonate() {
             let url = '{{ route('admin.impersonate.start', ['userId' => 'USER_ID']) }}';
-            window.location.href = url.replace('USER_ID', this.targetUser.id);
+            this.$refs.impersonateForm.action = url.replace('USER_ID', this.targetUser.id);
+            this.$refs.impersonateForm.submit();
         }
     }"
      class="relative flex items-center">
+
+    <form x-ref="impersonateForm" method="POST" class="hidden">
+        @csrf
+    </form>
 
     <!-- Trigger Button -->
     <button @click="impersonateSearchOpen = !impersonateSearchOpen; if(impersonateSearchOpen) { search(); $nextTick(() => $refs.impersonateInput.focus()) }"
@@ -105,11 +110,13 @@
 
         @if(session()->has('impersonated_by'))
             <div class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
-                <a href="{{ route('admin.impersonate.stop') }}"
-                   class="w-full flex items-center justify-center gap-2 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-all shadow-md shadow-red-500/20">
+                <form method="POST" action="{{ route('admin.impersonate.stop') }}">
+                    @csrf
+                    <button type="submit" class="w-full flex items-center justify-center gap-2 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-all shadow-md shadow-red-500/20">
                     <i class="fa-light fa-arrow-rotate-left"></i>
                     {{ __('permissions.stop_impersonation') }}
-                </a>
+                    </button>
+                </form>
             </div>
         @endif
     </div>

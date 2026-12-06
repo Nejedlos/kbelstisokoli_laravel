@@ -43,10 +43,8 @@ class ResetPasswordNotification extends BaseNotification
 
         Log::channel('single')->warning('DEBUG_MAIL: Preparing ResetPassword email', [
             'user_id' => $notifiable->id,
-            'email' => $notifiable->email,
             'locale' => app()->getLocale(),
             'user_locale' => $notifiable->preferred_locale ?? 'n/a',
-            'url' => $url,
             'url_source' => $this->url ? 'filament_property' : 'generated',
         ]);
 
