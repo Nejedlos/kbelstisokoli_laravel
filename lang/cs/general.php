@@ -97,6 +97,8 @@ return [
         'whole_club' => 'Celý klub',
         'unknown_opponent' => 'Soupeř zatím neurčen',
         'types' => [
+            'training' => 'Trénink',
+            'team_event' => 'Týmová akce',
             'match' => 'Zápas',
             'event' => 'Klubová akce',
         ],

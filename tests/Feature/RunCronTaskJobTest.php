@@ -58,6 +58,25 @@ class RunCronTaskJobTest extends TestCase
         }
     }
 
+    public function test_scheduled_player_import_gets_the_player_worker_timeout(): void
+    {
+        $task = CronTask::create([
+            'name' => 'Scheduled player import',
+            'command' => 'stats:sync-players --excesive',
+            'expression' => '0 * * * *',
+            'is_active' => true,
+        ]);
+        $job = new RunCronTaskJob($task);
+
+        $this->assertSame(600, $job->timeout);
+        $this->assertLessThan(config('queue.connections.database.retry_after'), $job->timeout);
+
+        Artisan::shouldReceive('call')->once()->with('stats:sync-players --excesive --worker-timeout')->andReturn(0);
+        Artisan::shouldReceive('output')->once()->andReturn('');
+        $job->handle();
+        $this->assertSame('success', $task->fresh()->last_status);
+    }
+
     public function test_a_nonzero_command_exit_code_is_a_failed_cron_run(): void
     {
         $task = CronTask::create([

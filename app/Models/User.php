@@ -78,6 +78,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia
         'metadata',
         'member_view_all_by_default',
         'member_default_team_id',
+        'member_team_preference',
     ];
 
     /**

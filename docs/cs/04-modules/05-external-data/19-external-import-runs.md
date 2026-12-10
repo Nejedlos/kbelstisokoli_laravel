@@ -53,3 +53,9 @@ CLI dávka hráčů posílá průběh před každým hráčem a v etapách detai
 CLI a fronta sdílejí krátký databázový zámek při zahájení hráčské dávky. Po založení záznamu blokuje další dávku samotný běžící záznam. Platí i pro týmové nebo hráčské výběry, které se mohou překrývat. Pokud se druhý požadavek přeskočí, lze ho spustit po ukončení prvního.
 
 Po nasazení uvolněte starou celostránkovou cache a v Historii importů vyhledejte původní ID z provozních záznamů. Zkontrolujte typ, čas startu, poslední aktivitu, stav a dostupná metadata. Pomocí `php artisan schedule:list` ověřte naplánování kontroly a po nejbližším průchodu ověřte v historii, že neaktivní běhy přešly na `stuck` a nové aktivní běhy pokračují. Z veřejného webu a členské sekce ověřte zmizení panelu i jeho požadavků Livewire.
+
+### Automatické navázání synchronizace hráčů
+
+Nová dávka hráčů ukládá seznam zbývajících hráčů a volby importu. Po každém úspěšně zpracovaném nebo řádně přeskočeném hráči uloží aktuální seznam. Pokud pravidelná kontrola označí opuštěnou dávku, ve stejné databázové transakci uloží do databázové fronty její náhradní běh. Ten naváže se zbývajícími hráči a zachová tým i režim importu. Když mezitím běží jiná dávka, náhradní úloha ve frontě počká.
+
+Povolené jsou nejvýše dva automatické pokusy o obnovu. Přerušený běh, náhradní běh i vazba mezi nimi zůstávají v historii. Ruční zrušení a historické záznamy bez uloženého rozsahu žádnou náhradu nezaloží. Plánovaná synchronizace hráčů má limit 600 sekund, stejně jako hráčská úloha ve frontě. Příkaz spuštěný z fronty používá časovač workeru. Při samostatném spuštění z konzole platí alarm na jednotlivého hráče. Ostatním plánovaným příkazům zůstává standardní limit 240 sekund.

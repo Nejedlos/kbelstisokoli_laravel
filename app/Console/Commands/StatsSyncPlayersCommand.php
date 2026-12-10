@@ -19,7 +19,8 @@ class StatsSyncPlayersCommand extends Command
                             {--team_id= : Synchronizovat pouze hráče z daného týmu}
                             {--force : Vynutit synchronizaci i bez změn}
                             {--excesive : Provést excesivní (hloubkovou) synchronizaci historie}
-                            {--limit= : Omezit počet synchronizovaných hráčů (např. 10)}';
+                            {--limit= : Omezit počet synchronizovaných hráčů (např. 10)}
+                            {--worker-timeout : Použít časový limit obsluhy fronty}';
 
     /**
      * The console command description.
@@ -67,7 +68,13 @@ class StatsSyncPlayersCommand extends Command
 
         $this->info("Nalezeno {$users->count()} hráčů k synchronizaci.");
 
-        $mainRun = $batch->start($this->option('team_id'), $this->option('excesive'));
+        $mainRun = $batch->start($this->option('team_id'), $this->option('excesive'), [
+            'player_sync' => [
+                'remaining_user_ids' => $users->modelKeys(),
+                'force' => $this->option('force'),
+                'excesive' => $this->option('excesive'),
+            ],
+        ]);
         if (! $mainRun) {
             $this->warn(__('admin.resources.external_import_run.messages.batch_running'));
 
@@ -75,8 +82,10 @@ class StatsSyncPlayersCommand extends Command
         }
         $mainRun->updateProgress(0, $users->count());
 
-        // Podpora pro signály
-        if (function_exists('pcntl_signal')) {
+        // The queue worker owns the signal handlers and the whole-job alarm.
+        $usePlayerAlarm = ! $this->option('worker-timeout')
+            && function_exists('pcntl_signal') && function_exists('pcntl_alarm');
+        if ($usePlayerAlarm) {
             declare(ticks=1);
             pcntl_signal(SIGINT, function () use ($mainRun) {
                 $mainRun->cancel('Zrušeno signálem SIGINT (Ctrl+C)');
@@ -116,7 +125,7 @@ class StatsSyncPlayersCommand extends Command
             $mainRun->updateProgress($currentIndex, $users->count(), "Hráč: {$user->display_name}");
 
             // Nastavení alarmu na 3 minuty
-            if (function_exists('pcntl_alarm')) {
+            if ($usePlayerAlarm) {
                 pcntl_alarm(180);
             }
 
@@ -134,6 +143,10 @@ class StatsSyncPlayersCommand extends Command
                 } elseif ($result === 2) {
                     $skippedCount++;
                 }
+
+                if ($result === 1 || $result === 2) {
+                    $batch->recordCompletedPlayer($mainRun, $user->id);
+                }
             } catch (\Throwable $e) {
                 $errorMessage = $e->getMessage();
                 $isTimeout = str_contains($errorMessage, 'timeout exceeded');
@@ -150,7 +163,7 @@ class StatsSyncPlayersCommand extends Command
                 // Prozatím to necháme v "failed_count", který se dopočítává na konci
             } finally {
                 // Zrušení alarmu
-                if (function_exists('pcntl_alarm')) {
+                if ($usePlayerAlarm) {
                     pcntl_alarm(0);
                 }
             }

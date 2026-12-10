@@ -52,6 +52,7 @@ class PublicTodayEventsTest extends TestCase
         $cancelled->save();
 
         $rsvp = $this->event('Klubová schůzka', '2026-03-29 18:00:00');
+        $rsvp->teams()->attach($teamC);
         $this->event('Veřejná výstava', '2026-03-29 23:59:00', rsvp: false)
             ->attendances()->create(['user_id' => User::factory()->create()->id, 'planned_status' => 'confirmed']);
         $this->event('Interní jednání', '2026-03-29 19:00:00', public: false);
@@ -69,6 +70,7 @@ class PublicTodayEventsTest extends TestCase
 
         $response = $this->get(route('public.home.today-events'))->assertOk()
             ->assertSeeTextInOrder(['00:00', 'Basketbalový trénink', '13:15', 'TJ Orion', '14:15', 'SK Bez pivotu', '18:00', 'Klubová schůzka', '23:59', 'Veřejná výstava'])
+            ->assertSeeText(['Trénink', 'Zápas', 'Týmová akce', 'Klubová akce'])
             ->assertSeeText('Muži C · Muži E')
             ->assertSeeText('Celý klub')
             ->assertDontSeeText(['Virtuální klub', 'Zrušený soupeř', 'Interní jednání', 'Včerejší akce', 'Zítřejší akce', 'Utajený člen', 'Tajný pokyn pro trenéra', 'Soukromá poznámka'])

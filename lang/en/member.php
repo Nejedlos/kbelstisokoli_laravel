@@ -217,12 +217,11 @@ return [
         ],
         'section_settings' => [
             'title' => 'Member Section Settings',
-            'default_team' => 'Default team to display',
-            'default_team_help' => 'This team will be automatically selected for you after login on the dashboard and in the program.',
+            'default_team' => 'Default program view',
+            'default_team_help' => 'Applies to the dashboard and program. Use the header to switch teams for your current session.',
             'view_all' => 'All teams',
             'view_all_short' => 'All',
-            'view_all_help' => 'If checked, you will see trainings and matches for all teams by default (can be switched in the header at any time).',
-            'my_teams_only' => 'Default to my teams only',
+            'automatic_team' => 'Automatically by team assignment',
             'active_view' => 'Active View',
         ],
         'help' => [

@@ -60,3 +60,5 @@ Starší duplicitní řádky se automaticky nemažou ani neslučují. Pokud nelz
 ### Průběh a historie importů
 
 V administraci otevřete **Statistiky a data → Externí statistiky → Historie importů**. S oprávněním ke správě statistik zde uvidíte aktuální položku, průběh a poslední aktivitu. Běžící import můžete zrušit. U podporovaných detailů lze položku přeskočit. Opuštěný běh se po kontrole plánovače zobrazí ve stavu **Opuštěný běh**. Další dávku hráčů spusťte po ukončení té právě probíhající.
+
+Při opuštění hráčské dávky plánovač automaticky zařadí náhradní běh se zbývajícími hráči. V historii najdete původní záznam i nový pokus. Systém takto zkusí navázat nejvýše dvakrát. Pokud dávku ručně zrušíte, systém ji sám neobnoví.

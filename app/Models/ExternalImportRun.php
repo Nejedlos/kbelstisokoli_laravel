@@ -61,7 +61,7 @@ class ExternalImportRun extends Model
     /**
      * Zahájí nový běh importu.
      */
-    public static function start(string $sourceKey, ?int $seasonId, ?int $teamId, string $runType, ?string $targetExternalId): self
+    public static function start(string $sourceKey, ?int $seasonId, ?int $teamId, string $runType, ?string $targetExternalId, array $metadata = []): self
     {
         return self::create([
             'source_key' => $sourceKey,
@@ -71,7 +71,7 @@ class ExternalImportRun extends Model
             'target_external_id' => $targetExternalId,
             'status' => 'running',
             'started_at' => now(),
-            'metadata' => [],
+            'metadata' => $metadata,
         ]);
     }
 

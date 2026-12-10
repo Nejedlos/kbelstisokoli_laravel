@@ -9,17 +9,18 @@ use App\Services\Support\ConsoleService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\Attributes\FailOnTimeout;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
+#[FailOnTimeout]
 class SyncPlayersJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    /**
-     * @var int
-     */
-    public $timeout = 600; // 10 minut pro synchronizaci hráčů
+    public const TIMEOUT_SECONDS = 600;
+
+    public $timeout = self::TIMEOUT_SECONDS;
 
     /**
      * Create a new job instance.
@@ -27,6 +28,13 @@ class SyncPlayersJob implements ShouldQueue
     public function __construct(
         protected array $options = []
     ) {}
+
+    public function retryUntil(): ?\DateTimeInterface
+    {
+        return isset($this->options['retry_until'])
+            ? now()->setTimestamp($this->options['retry_until'])
+            : null;
+    }
 
     /**
      * Execute the job.
@@ -58,6 +66,10 @@ class SyncPlayersJob implements ShouldQueue
             });
         }
 
+        if (isset($this->options['remaining_user_ids'])) {
+            $query->whereKey($this->options['remaining_user_ids']);
+        }
+
         $users = $query->get();
 
         if ($users->isEmpty()) {
@@ -68,9 +80,21 @@ class SyncPlayersJob implements ShouldQueue
 
         ConsoleService::log("Nalezeno {$users->count()} hráčů k synchronizaci.");
 
-        $batchRun = app(PlayerSyncBatch::class)->start($this->options['team_id'] ?? null);
+        $batch = app(PlayerSyncBatch::class);
+        $batchRun = $batch->start($this->options['team_id'] ?? null, $this->options['excesive'] ?? false, [
+            'player_sync' => [
+                'remaining_user_ids' => $users->modelKeys(),
+                'force' => $this->options['force'] ?? false,
+                'excesive' => $this->options['excesive'] ?? true,
+                'previous_run_id' => $this->options['previous_run_id'] ?? null,
+                'recovery_attempt' => $this->options['recovery_attempt'] ?? 0,
+            ],
+        ]);
         if (! $batchRun) {
             ConsoleService::log(__('admin.resources.external_import_run.messages.batch_running'), 'warning');
+            if ($this->retryUntil()) {
+                $this->release(60);
+            }
 
             return;
         }
@@ -96,11 +120,13 @@ class SyncPlayersJob implements ShouldQueue
             try {
                 $result = $syncService->syncPlayer($user, [
                     'force' => $this->options['force'] ?? false,
+                    'excesive' => $this->options['excesive'] ?? true,
                     'parent_run' => $batchRun,
                     'current_index' => $currentIndex,
                     'total_count' => $users->count(),
                 ]);
-                if ($result) {
+                if ($result === 1 || $result === 2) {
+                    $batch->recordCompletedPlayer($batchRun, $user->id);
                     $successCount++;
                 }
             } catch (\Exception $e) {

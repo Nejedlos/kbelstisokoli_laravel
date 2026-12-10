@@ -97,6 +97,8 @@ return [
         'whole_club' => 'Whole club',
         'unknown_opponent' => 'Opponent to be confirmed',
         'types' => [
+            'training' => 'Training',
+            'team_event' => 'Team event',
             'match' => 'Game',
             'event' => 'Club event',
         ],

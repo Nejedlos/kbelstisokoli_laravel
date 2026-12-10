@@ -3,7 +3,7 @@
 V členské sekci máte kompletní přehled o svém sportovním programu. Tento článek vám vysvětlí, jak sledovat nadcházející akce a jak se správně omlouvat.
 
 ## Jak vidím svůj program?
-V sekci **[Můj program](/member/attendance)** najdete přehled všech tréninků, zápasů a klubových akcí, které se týkají vašich týmů.
+V sekci **[Můj program](/clenska-sekce/program)** najdete společný přehled tréninků, zápasů a klubových akcí. Tým vyberte v záhlaví a druh akce ve filtrech. Chcete-li po přihlášení rovnou vidět oba týmy, uložte v **Profilu → Nastavení členské sekce** volbu **Všechny týmy**.
 - **Nadcházející:** Akce, které teprve proběhnou.
 - **Minulé:** Historie vašich účastí.
 
@@ -12,7 +12,7 @@ Pokud víte, že na akci nedorazíte, je vaší povinností se co nejdříve oml
 
 ### 1. Přes "Můj program" (Rychlá volba)
 Tato cesta je nejrychlejší a umožňuje i hromadné omlouvání.
-1. Přejděte do sekce **[Můj program](/member/attendance)**.
+1. Přejděte do sekce **[Můj program](/clenska-sekce/program)**.
 2. U každé nadcházející akce vidíte tlačítko **Omluvit se** (pokud jste se již omluvili, uvidíte **Změnit omluvu**).
 3. Kliknutím na tlačítko se otevře okno, kde vyberete důvod a potvrdíte.
 4. **Hromadné omlouvání:** Pokud se chcete omluvit z více akcí najednou, můžete v seznamu "Můj program" využít hromadné akce (pokud jsou u vašeho týmu povoleny).

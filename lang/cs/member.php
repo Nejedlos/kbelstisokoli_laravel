@@ -217,12 +217,11 @@ return [
         ],
         'section_settings' => [
             'title' => 'Nastavení členské sekce',
-            'default_team' => 'Výchozí tým k zobrazení',
-            'default_team_help' => 'Tento tým se vám automaticky vybere po přihlášení na nástěnce a v programu.',
+            'default_team' => 'Výchozí zobrazení programu',
+            'default_team_help' => 'Volba platí pro nástěnku i program. V záhlaví ji můžete pro aktuální přihlášení přepnout.',
             'view_all' => 'Všechny týmy',
             'view_all_short' => 'Všechny',
-            'view_all_help' => 'Pokud zaškrtnete, uvidíte v přehledech defaultně tréninky a zápasy všech týmů (lze kdykoliv přepnout v záhlaví).',
-            'my_teams_only' => 'Defaultně jen moje týmy',
+            'automatic_team' => 'Automaticky podle přiřazení',
             'active_view' => 'Aktivní zobrazení',
         ],
         'help' => [

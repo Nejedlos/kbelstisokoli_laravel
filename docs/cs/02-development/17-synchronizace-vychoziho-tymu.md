@@ -38,3 +38,9 @@ V případě potřeby (např. po velkém importu dat nebo ruční změně soupis
 ```bash
 php8.4 artisan app:sync-member-default-teams
 ```
+
+## Osobní volba programu
+
+V **Profilu → Nastavení členské sekce → Výchozí zobrazení programu** lze vybrat automatické zobrazení podle přiřazení, konkrétní tým nebo všechny týmy. Tato volba se ukládá samostatně do `users.member_team_preference` a má přednost před automatickým výchozím týmem i primárním týmem hráčského profilu. Pro již existující účty platí dosavadní automatické chování, dokud si člen výchozí zobrazení neuloží.
+
+Přepínač v záhlaví mění filtr pro aktuální relaci. Uložení volby v profilu tento dočasný filtr vymaže a zvolený výchozí pohled se uplatní hned na nástěnce i v programu. Hodinová synchronizace a import soupisek dál upravují údaje pro automatický výběr. Osobní volbu nepřepisují. Oprávnění a přiřazení hráče k týmům spravuje administrace samostatně.

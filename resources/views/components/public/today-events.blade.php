@@ -1,4 +1,4 @@
-<div
+<div id="dnes-v-klubu" class="scroll-mt-24"
     data-today-events="{{ route('public.home.today-events', ['lang' => app()->getLocale()], absolute: false) }}"
     x-data="{
         timer: null,

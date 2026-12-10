@@ -13,16 +13,24 @@
 
                 <ol class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-200">
                     @foreach($events as $event)
+                        @php
+                            [$icon, $labelClass] = match ($event['type']) {
+                                'training' => ['fa-basketball', 'bg-blue-50 text-blue-800'],
+                                'match' => ['fa-trophy', 'bg-rose-50 text-rose-800'],
+                                default => ['fa-users', 'bg-violet-50 text-violet-800'],
+                            };
+                        @endphp
                         <li class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-4 py-4 sm:px-6 sm:py-5 lg:grid-cols-[5.25rem_minmax(0,1fr)_auto] lg:items-center lg:gap-x-6">
                             <time datetime="{{ $event['starts_at']->toIso8601String() }}" class="rounded-lg bg-slate-100 px-2.5 py-1.5 text-center text-base font-bold tabular-nums text-slate-800 sm:text-lg">
                                 {{ $event['starts_at']->format('H:i') }}
                             </time>
                             <div class="min-w-0">
-                                <p class="text-sm font-semibold text-slate-600 break-words">
-                                    @if($event['type'] !== 'training')
-                                        {{ __('general.home_today.types.'.$event['type']) }} <span aria-hidden="true">·</span>
-                                    @endif
-                                    {{ $event['teams'] }}
+                                <p class="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-slate-600">
+                                    <span class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-bold {{ $labelClass }}">
+                                        <i class="fa-light {{ $icon }}" aria-hidden="true"></i>
+                                        {{ $event['type_label'] }}
+                                    </span>
+                                    <span class="min-w-0 break-words">{{ $event['teams'] }}</span>
                                 </p>
                                 <h3 class="mt-0.5 break-words text-base font-bold leading-snug text-slate-900 sm:text-xl">{{ $event['title'] }}</h3>
                             </div>

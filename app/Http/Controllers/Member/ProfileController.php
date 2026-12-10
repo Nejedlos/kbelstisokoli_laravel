@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
 use App\Models\MediaAsset;
-use App\Models\Team;
+use App\Services\Member\MemberContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -13,7 +13,7 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    public function edit(): View
+    public function edit(MemberContext $context): View
     {
         $user = auth()->user();
         $profile = $user->playerProfile;
@@ -23,12 +23,12 @@ class ProfileController extends Controller
             ->limit(12)
             ->get();
 
-        $availableTeams = Team::query()->orderBy('name')->get();
+        $availableTeams = $context->getAvailableTeams();
 
         return view('member.profile.edit', compact('user', 'profile', 'galleryAssets', 'availableTeams'));
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, MemberContext $context): RedirectResponse
     {
         $user = auth()->user();
         $profile = $user->playerProfile;
@@ -40,8 +40,10 @@ class ProfileController extends Controller
             'jersey_number' => ['nullable', 'string', 'max:5'],
             'current_password' => ['nullable', 'required_with:new_password', 'current_password'],
             'new_password' => ['nullable', 'confirmed', Password::defaults()],
-            'member_default_team_id' => ['nullable', Rule::exists('teams', 'id')],
-            'member_view_all_by_default' => ['boolean'],
+            'member_team_preference' => [
+                'nullable',
+                Rule::when($request->input('member_team_preference') !== 'all', ['integer', Rule::exists('teams', 'id')]),
+            ],
             'attendance_reminders_email' => ['boolean'],
             'attendance_summaries_email' => ['boolean'],
         ], [], [
@@ -51,7 +53,7 @@ class ProfileController extends Controller
             'jersey_number' => __('member.profile.jersey_number'),
             'current_password' => __('member.profile.current_password'),
             'new_password' => __('member.profile.new_password'),
-            'member_default_team_id' => __('member.profile.section_settings.default_team'),
+            'member_team_preference' => __('member.profile.section_settings.default_team'),
         ]);
 
         // Update User
@@ -59,13 +61,20 @@ class ProfileController extends Controller
         data_set($preferences, 'attendance_reminders.mail', $request->boolean('attendance_reminders_email'));
         data_set($preferences, 'attendance_summaries.mail', $request->boolean('attendance_summaries_email'));
 
-        $user->update([
+        $user->fill([
             'name' => $request->name,
             'phone' => $request->phone,
-            'member_default_team_id' => $request->member_default_team_id,
-            'member_view_all_by_default' => $request->boolean('member_view_all_by_default'),
             'notification_preferences' => $preferences,
         ]);
+
+        if ($request->has('member_team_preference')) {
+            $user->member_team_preference = $request->filled('member_team_preference')
+                ? (string) $request->input('member_team_preference')
+                : null;
+            $context->clearActiveTeam();
+        }
+
+        $user->save();
 
         if ($request->filled('new_password')) {
             $user->update([

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\ExternalImportRun;
+use App\Services\Stats\Sync\PlayerSyncBatch;
 use Illuminate\Console\Command;
 
 class StatsCheckStuckSyncsCommand extends Command
@@ -24,7 +25,7 @@ class StatsCheckStuckSyncsCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(PlayerSyncBatch $batch): int
     {
         $minutes = (int) $this->option('minutes');
         if ($minutes < 1) {
@@ -36,7 +37,7 @@ class StatsCheckStuckSyncsCommand extends Command
         $this->info("Kontroluji synchronizace, které se nepohnuly déle než {$minutes} minut...");
         $markedCount = 0;
         foreach (ExternalImportRun::inactive($minutes)->lazyById() as $run) {
-            if ($run->markAsStuck()) {
+            if ($batch->markAbandoned($run)) {
                 $markedCount++;
                 $this->line("Běh #{$run->id} ({$run->source_key}/{$run->run_type}) označen jako stuck.");
             }

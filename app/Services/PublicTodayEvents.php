@@ -68,6 +68,7 @@ class PublicTodayEvents
         return [
             'starts_at' => $event->starts_at->toImmutable()->setTimezone('Europe/Prague'),
             'type' => $type,
+            'type_label' => __('general.home_today.types.'.($type === 'event' && $teams->isNotEmpty() ? 'team_event' : $type)),
             'title' => $title,
             'teams' => $teams->unique('id')->pluck('name')->join(' · ') ?: __('general.home_today.whole_club'),
             'attendance' => $rsvp ? [

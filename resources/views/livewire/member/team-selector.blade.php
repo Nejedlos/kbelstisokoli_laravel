@@ -1,6 +1,6 @@
 <div class="relative group flex items-center w-full sm:w-auto">
     <div class="relative w-full">
-        <select wire:model.live="activeTeamId"
+        <select wire:model.live="activeTeamId" aria-label="{{ __('member.profile.section_settings.active_view') }}"
                 class="w-full bg-white sm:bg-slate-100/80 border border-slate-200/60 rounded-xl pl-10 pr-10 py-3 sm:py-2 text-[12px] sm:text-[10px] font-black uppercase tracking-widest text-secondary focus:bg-white focus:border-primary/40 focus:ring-4 focus:ring-primary/5 outline-none transition-all appearance-none cursor-pointer hover:bg-slate-50 sm:hover:bg-slate-200/50 shadow-sm sm:shadow-none min-h-[48px] sm:min-h-[40px]">
             <option value="">{{ __('member.profile.section_settings.view_all') }}</option>
             @foreach($teams as $team)

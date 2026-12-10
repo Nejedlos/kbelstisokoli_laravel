@@ -7,9 +7,13 @@ use App\Models\ExternalImportRun;
 use App\Models\Season;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Stats\Sync\PlayerSyncBatch;
 use App\Services\Stats\Sync\PlayerSyncService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\DatabaseQueue;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Schema;
 use Mockery;
@@ -114,6 +118,102 @@ class ExternalImportLifecycleTest extends TestCase
 
         (new SyncPlayersJob(['team_id' => $team->id]))->handle($sync);
         $this->assertSame(1, ExternalImportRun::where('run_type', 'player_sync_batch')->sole()->imported_count);
+    }
+
+    public function test_checker_schedules_one_replacement_and_resumes_only_incomplete_players(): void
+    {
+        $season = Season::create(['name' => '2025/2026', 'is_active' => true]);
+        $team = Team::create(['name' => ['cs' => 'Muži C'], 'slug' => 'muzi-c']);
+        $completed = User::factory()->create();
+        $remaining = User::factory()->create();
+        foreach ([$completed, $remaining] as $user) {
+            $user->externalMappings()->create([
+                'source_key' => 'czbasketball',
+                'season_id' => $season->id,
+                'entity_type' => 'player',
+                'external_id' => (string) $user->id,
+                'identity_key' => 'player:'.$user->id,
+            ]);
+            $user->playerProfiles()->create(['is_active' => true])->teams()->attach($team);
+        }
+
+        $batch = app(PlayerSyncBatch::class);
+        $this->travel(-31)->minutes();
+        $original = $batch->start($team->id, true, [
+            'player_sync' => [
+                'remaining_user_ids' => [$completed->id, $remaining->id],
+                'force' => true,
+                'excesive' => true,
+            ],
+        ]);
+        $batch->recordCompletedPlayer($original, $completed->id);
+        $this->travelBack();
+
+        $this->artisan('stats:check-stuck-syncs')->assertSuccessful();
+        $this->artisan('stats:check-stuck-syncs')->assertSuccessful();
+        $this->assertSame('stuck', $original->fresh()->status);
+        $jobs = DB::table('jobs');
+        $this->assertSame(1, $jobs->count());
+
+        $payload = json_decode($jobs->value('payload'), true, flags: JSON_THROW_ON_ERROR);
+        $job = unserialize($payload['data']['command']);
+        $sync = Mockery::mock(PlayerSyncService::class);
+        $sync->shouldReceive('syncPlayer')->once()
+            ->withArgs(fn (User $user, array $options) => $user->is($remaining) && $options['force'] && $options['excesive'])
+            ->andReturn(1);
+        $job->handle($sync);
+
+        $replacement = ExternalImportRun::latest('id')->firstOrFail();
+        $this->assertSame('success', $replacement->status);
+        $this->assertSame($team->id, $replacement->team_id);
+        $this->assertSame($original->id, $replacement->metadata['player_sync']['previous_run_id']);
+        $this->assertSame(1, $replacement->metadata['player_sync']['recovery_attempt']);
+        $this->assertSame([], $replacement->metadata['player_sync']['remaining_user_ids']);
+    }
+
+    public function test_enqueue_failure_leaves_the_original_batch_available_for_the_next_check(): void
+    {
+        $season = Season::create(['name' => '2025/2026']);
+        $this->travel(-31)->minutes();
+        $run = ExternalImportRun::start('czbasketball', $season->id, null, 'player_sync_batch', null, [
+            'player_sync' => ['remaining_user_ids' => [10], 'force' => false, 'excesive' => false],
+        ]);
+        $this->travelBack();
+
+        $queue = Mockery::mock(DatabaseQueue::class);
+        $queue->shouldReceive('getDatabase')->andReturn($run->getConnection());
+        $queue->shouldReceive('push')->once()->andThrow(new \RuntimeException('Queue unavailable'));
+        Queue::shouldReceive('connection')->with('database')->andReturn($queue);
+
+        try {
+            app(PlayerSyncBatch::class)->markAbandoned($run);
+            $this->fail('A failed enqueue must be surfaced.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Queue unavailable', $exception->getMessage());
+        }
+
+        $this->assertSame('running', $run->fresh()->status);
+        $this->assertNull($run->fresh()->finished_at);
+    }
+
+    public function test_checker_does_not_retry_manual_cancellations_or_exhausted_recovery_attempts(): void
+    {
+        $season = Season::create(['name' => '2025/2026']);
+        $this->travel(-31)->minutes();
+        $exhausted = ExternalImportRun::start('czbasketball', $season->id, null, 'player_sync_batch', null, [
+            'player_sync' => ['remaining_user_ids' => [10], 'recovery_attempt' => 2],
+        ]);
+        $cancelled = ExternalImportRun::start('czbasketball', $season->id, null, 'player_sync_batch', null, [
+            'player_sync' => ['remaining_user_ids' => [10], 'recovery_attempt' => 0],
+        ]);
+        $cancelled->cancel();
+        $this->travelBack();
+
+        $this->artisan('stats:check-stuck-syncs')->assertSuccessful();
+
+        $this->assertSame('stuck', $exhausted->fresh()->status);
+        $this->assertSame('cancelled', $cancelled->fresh()->status);
+        $this->assertDatabaseCount('jobs', 0);
     }
 
     public function test_queue_and_cli_do_not_open_concurrent_player_batches(): void

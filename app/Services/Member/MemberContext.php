@@ -29,6 +29,14 @@ class MemberContext
         /** @var User $user */
         $user = auth()->user();
 
+        $savedPreference = $user->member_team_preference;
+        if ($savedPreference === 'all') {
+            return null;
+        }
+        if ($savedPreference !== null && Team::whereKey($savedPreference)->exists()) {
+            return (int) $savedPreference;
+        }
+
         // 2. Pokud je v profilu nastaveno "zobrazit vše", vrátíme null
         if ($user->member_view_all_by_default) {
             return null;
@@ -67,6 +75,11 @@ class MemberContext
     public function setActiveTeamId(?int $id): void
     {
         Session::put(self::SESSION_KEY, $id);
+    }
+
+    public function clearActiveTeam(): void
+    {
+        Session::forget(self::SESSION_KEY);
     }
 
     /**

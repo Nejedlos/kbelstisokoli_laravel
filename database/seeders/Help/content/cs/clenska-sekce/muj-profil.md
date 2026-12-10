@@ -25,3 +25,7 @@ Oříznutá fotografie musí být JPEG, PNG nebo WebP, nejvýše 10 MB a 4096 ×
 
 ## Tip pro rodiče
 Pokud máte v klubu více dětí, uvidíte pod svým profilem seznam všech dětských účtů, které spravujete. Můžete se mezi nimi přepínat kliknutím na jejich jméno.
+
+### Výchozí zobrazení programu
+
+V **Profilu → Nastavení členské sekce** nastavte, který tým se vám má po přihlášení zobrazit na nástěnce a v programu. Volba **Všechny týmy** zahrne i Muže C a Muže E najednou. **Automaticky podle přiřazení** obnoví klubový výchozí výběr. Tým můžete dočasně přepnout i v záhlaví.

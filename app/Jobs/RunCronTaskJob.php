@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Stats\SyncPlayersJob;
 use App\Models\CronLog;
 use App\Models\CronTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,7 +33,12 @@ class RunCronTaskJob implements ShouldQueue
     /**
      * Create a new job instance.
      */
-    public function __construct(public CronTask $task) {}
+    public function __construct(public CronTask $task)
+    {
+        if ($this->runsPlayerSync()) {
+            $this->timeout = SyncPlayersJob::TIMEOUT_SECONDS;
+        }
+    }
 
     /**
      * Execute the job.
@@ -53,7 +59,11 @@ class RunCronTaskJob implements ShouldQueue
         try {
             // Spuštění Artisan příkazu
             // Poznámka: Pokud command obsahuje argumenty, Artisan::call je zvládne
-            $exitCode = Artisan::call($this->task->command);
+            $command = $this->task->command;
+            if ($this->runsPlayerSync()) {
+                $command .= ' --worker-timeout';
+            }
+            $exitCode = Artisan::call($command);
             $output = Artisan::output();
 
             if ($exitCode !== 0) {
@@ -90,6 +100,11 @@ class RunCronTaskJob implements ShouldQueue
                 'last_error_message' => $e->getMessage(),
             ]);
         }
+    }
+
+    private function runsPlayerSync(): bool
+    {
+        return str($this->task->command)->trim()->before(' ')->is('stats:sync-players');
     }
 
     /**
