@@ -113,7 +113,7 @@ class EventCard extends Component
         ]);
 
         if ($this->type === 'match') {
-            $query->with(['team', 'opponent', 'prediction']);
+            $query->with(['team.activePlayers:player_profiles.id,user_id', 'teams.activePlayers:player_profiles.id,user_id', 'opponent', 'prediction']);
         } else {
             $query->with(['teams.activePlayers:player_profiles.id,user_id']);
         }
@@ -155,6 +155,7 @@ class EventCard extends Component
 
         return view('livewire.member.event-card', [
             'event' => $event,
+            'teams' => $teams,
         ]);
     }
 }

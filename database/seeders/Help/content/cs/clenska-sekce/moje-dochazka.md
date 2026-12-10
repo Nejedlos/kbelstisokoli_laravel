@@ -4,6 +4,8 @@ V členské sekci máte kompletní přehled o svém sportovním programu. Tento 
 
 ## Jak vidím svůj program?
 V sekci **[Můj program](/clenska-sekce/program)** najdete společný přehled tréninků, zápasů a klubových akcí. Tým vyberte v záhlaví a druh akce ve filtrech. Chcete-li po přihlášení rovnou vidět oba týmy, uložte v **Profilu → Nastavení členské sekce** volbu **Všechny týmy**.
+
+Nad názvem každé akce je štítek s názvem týmu. U společné akce uvidíte všechny přiřazené týmy vedle sebe.
 - **Nadcházející:** Akce, které teprve proběhnou.
 - **Minulé:** Historie vašich účastí.
 

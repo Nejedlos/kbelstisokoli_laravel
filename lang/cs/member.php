@@ -24,6 +24,7 @@ return [
         ],
     ],
     'attendance' => [
+        'no_assigned_team' => 'Bez přiřazeného týmu',
         'title' => 'Můj program',
         'my_status' => 'Moje účast',
         'subtitle' => 'Přehled nadcházejících tréninků, zápasů a klubových akcí.',

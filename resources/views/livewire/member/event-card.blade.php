@@ -120,6 +120,13 @@
                         </span>
                     </div>
                 </div>
+                <div class="my-2 flex flex-wrap gap-1.5">
+                    @forelse($teams as $team)
+                        <span class="max-w-full break-words rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[13px] leading-snug font-extrabold text-indigo-900" data-event-team="{{ $team->id }}">{{ $team->name }}</span>
+                    @empty
+                        <span class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">{{ __('member.attendance.no_assigned_team') }}</span>
+                    @endforelse
+                </div>
                 <h4 class="text-base sm:text-lg font-black text-secondary leading-tight whitespace-normal break-words tracking-tight">
                     @if($type === 'match')
                         <span class="text-primary italic mr-1">vs</span> {{ $data->opponent?->name ?: __('matches.opponent') }}

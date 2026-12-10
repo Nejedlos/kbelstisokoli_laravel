@@ -24,6 +24,7 @@ return [
         ],
     ],
     'attendance' => [
+        'no_assigned_team' => 'No team assigned',
         'title' => 'My Program',
         'my_status' => 'My attendance',
         'subtitle' => 'Overview of upcoming trainings, matches, and club events.',
