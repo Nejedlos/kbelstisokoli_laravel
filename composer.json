@@ -12,7 +12,7 @@
         "laravel-lang/lang": "^15.28",
         "laravel/folio": "^1.1",
         "laravel/fortify": "^1.36",
-        "laravel/framework": "^13.45",
+        "laravel/framework": "^13.46",
         "laravel/horizon": "^5.45",
         "laravel/prompts": "^0.3.13",
         "laravel/sanctum": "^4.3",
@@ -117,6 +117,14 @@
         }
     },
     "config": {
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-4hy6-m98j-dz9f": "Incorrect affected range in the audit feed. GHSA-5wcm-3v2w-8362 confirms Laravel 13 is patched from 13.27.0. This project requires 13.46 or newer.",
+                    "PKSA-8qx3-n5y5-vvnd": "Incorrect affected range in the audit feed. GHSA-78fx-h6xr-vch4 was patched in Laravel 11.44.1 and 12.1.1. This project requires 13.46 or newer."
+                }
+            }
+        },
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
