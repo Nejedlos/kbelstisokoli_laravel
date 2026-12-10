@@ -87,6 +87,20 @@ return [
         'funnel_title' => 'Naše týmy a funnel',
         'funnel_subtitle' => 'Hrajeme v Letňanech, ale patříme do velké kbelské rodiny.',
     ],
+    'home_today' => [
+        'title' => 'Dnes v klubu',
+        'attendance' => 'Odpovědi na docházku',
+        'confirmed' => 'Přijdou',
+        'declined' => 'Nepřijdou',
+        'maybe' => 'Možná',
+        'action' => 'Moje docházka',
+        'whole_club' => 'Celý klub',
+        'unknown_opponent' => 'Soupeř zatím neurčen',
+        'types' => [
+            'match' => 'Zápas',
+            'event' => 'Klubová akce',
+        ],
+    ],
     'nav' => [
         'toggle_menu' => 'Otevřít nebo zavřít menu',
         'home' => 'Úvod',

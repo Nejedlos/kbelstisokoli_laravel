@@ -132,6 +132,12 @@ Event::listen(CommandFinished::class, function (CommandFinished $event) {
 
 Schedule::call(fn () => Artisan::call('seo:generate-sitemap'))->dailyAt('03:00');
 
+Schedule::call(fn () => Artisan::call('stats:check-stuck-syncs'))
+    ->name('stats:check-stuck-syncs')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(5)
+    ->onOneServer();
+
 // Hloubková (excesivní) synchronizace historie hráčů - každou neděli ve 02:00
 Schedule::call(fn () => Artisan::call('stats:sync-players', ['--excesive' => true]))->weeklyOn(0, '02:00');
 

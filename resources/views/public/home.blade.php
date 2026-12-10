@@ -5,6 +5,9 @@
     @if(isset($homePage) && !empty($homePage->content))
         @php
             $heroBlock = collect($homePage->content)->firstWhere('type', 'hero');
+            if ($heroBlock) {
+                $heroBlock['data']['exclude_today'] = true;
+            }
         @endphp
         @if($heroBlock)
             <x-page-blocks :blocks="[$heroBlock]" />
@@ -20,6 +23,7 @@
                 'cta_secondary_label' => __('general.home_hero.cta_secondary_label'),
                 'cta_secondary_url' => route('public.teams.index'),
                 'show_upcoming_events' => true,
+                'exclude_today' => true,
                 'variant' => 'standard',
                 'alignment' => 'left',
                 'overlay' => true,
@@ -28,6 +32,8 @@
         @endphp
         <x-public.blocks.hero :data="$heroData" />
     @endif
+
+    <x-public.today-events />
 
     {{-- 2. Poslední výsledky aktuální sezóny --}}
     @if(($latestMatches ?? collect())->isNotEmpty())
@@ -96,7 +102,14 @@
     {{-- 5. Dynamický obsah z CMS (Zbytek bloků kromě Hero) nebo Fallback --}}
     @if(isset($homePage) && !empty($homePage->content))
         @php
-            $otherBlocks = collect($homePage->content)->reject(fn($b) => $b['type'] === 'hero')->values()->all();
+            $otherBlocks = collect($homePage->content)
+                ->reject(fn ($block) => $block['type'] === 'hero')
+                ->map(function ($block) {
+                    if ($block['type'] === 'matches_listing') {
+                        $block['data']['exclude_today'] = true;
+                    }
+                    return $block;
+                })->values()->all();
         @endphp
         <x-page-blocks :blocks="$otherBlocks" />
     @else
@@ -139,7 +152,7 @@
                         {{ __('general.blocks.matches_subtitle') }}
                     </p>
                 </div>
-                <x-public.blocks.matches_listing :data="['limit' => 4, 'show_button' => true]" />
+                <x-public.blocks.matches_listing :data="['limit' => 4, 'show_button' => true, 'exclude_today' => true]" />
             </div>
         </div>
     @endif

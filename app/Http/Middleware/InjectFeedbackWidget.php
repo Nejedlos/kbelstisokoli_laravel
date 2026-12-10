@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Auth\TwoFactorService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -53,11 +54,15 @@ class InjectFeedbackWidget
         }
 
         // 2. MUST be authenticated OR on a test host
-        $isAuthenticated = Auth::check();
+        $user = $request->user();
+        if ($user && ! app(TwoFactorService::class)->canUseAuthenticatedFeatures($request, $user)) {
+            return false;
+        }
+
         $host = $request->getHost();
         $isTestHost = str_contains($host, 'new.') || str_contains($host, '.new.') || str_contains($host, 'staging.') || str_contains($host, 'dev.') || str_contains($host, '.test') || str_contains($host, 'localhost');
 
-        if (! $isAuthenticated && ! $isTestHost) {
+        if (! $user && ! $isTestHost) {
             return false;
         }
 

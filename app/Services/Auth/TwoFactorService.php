@@ -4,6 +4,7 @@ namespace App\Services\Auth;
 
 use App\Models\User;
 use App\Support\AuthRedirect;
+use Illuminate\Auth\Recaller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Livewire\Features\SupportRedirects\Redirector;
@@ -64,9 +65,33 @@ class TwoFactorService
         return true;
     }
 
+    public function canUseAuthenticatedFeatures(Request $request, User $user): bool
+    {
+        if ($this->isExempt($request)) {
+            return true;
+        }
+
+        return $user->hasEnabledTwoFactorAuthentication()
+            ? $this->isConfirmed($request, $user)
+            : ! $user->canAccessAdmin();
+    }
+
+    public function hasRememberedLogin(Request $request, User $user): bool
+    {
+        $guard = auth()->guard(config('fortify.guard', 'web'));
+        $recaller = new Recaller((string) $request->cookie($guard->getRecallerName()));
+
+        // With a restored session, viaRemember() is only true on its first request.
+        return $recaller->valid()
+            && $recaller->id() === (string) $user->getAuthIdentifier()
+            && hash_equals((string) $user->getRememberToken(), $recaller->token())
+            && (hash_equals($guard->hashPasswordForCookie($user->getAuthPassword()), $recaller->hash())
+                || hash_equals($user->getAuthPassword(), $recaller->hash()));
+    }
+
     public function challenge(Request $request, User $user, bool $remember = false): RedirectResponse|Redirector
     {
-        if ($request->isMethod('GET')) {
+        if (request()->isMethod('GET')) {
             AuthRedirect::storeIntendedUrl($request->fullUrl());
         }
 

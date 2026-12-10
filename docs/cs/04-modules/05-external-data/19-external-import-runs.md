@@ -41,3 +41,15 @@ V poli `metadata` modelu `ExternalImportRun` se ukládají doplňkové informace
 - Informace o verzi parseru.
 
 Při selhání (`failed`) se do `error_summary` ukládá text výjimky nebo popis chyby.
+
+## 4. Průběh a opuštěné běhy
+
+Průběh, poslední změnu i původní záznamy najdete v administraci v **Statistiky a data → Externí statistiky → Historie importů** (`/admin/external-import-runs`). Seznam a detail vyžadují `manage_stats`. Seznam se obnovuje po pěti sekundách. Běžící položku lze zrušit a u podporovaného typu přeskočit. Běžící proces ukončí práci při další kontrole stavu.
+
+Scheduler volá `stats:check-stuck-syncs` každých pět minut. Výchozí hranice je 30 minut bez zápisu do `updated_at`. Příkaz mění stav na `stuck` pouze u stále běžícího kandidáta se stejnou poslední aktivitou. Dokončení, chyba ani pozdní zápis průběhu nepřepíšou dříve ukončený stav.
+
+CLI dávka hráčů posílá průběh před každým hráčem a v etapách detailu, historie navíc u sezón a detailů zápasů. CLI používá alarm 180 sekund na hráče, pokud PHP podporuje PCNTL. Fronta má limit 600 s na celou dávku hráčů, 300 s na sezónu týmu a 180 s na detail zápasu. Zápisy u kratších importů mohou být jen při zahájení, metadatech a dokončení. Výchozí HTTP timeout ČBF je 90 s na pokus a používá se až trojice pokusů. CLI dávky týmů a importu zapisují před týmem a mezi fázemi. Při změně timeoutů nebo objemu importu znovu posuďte hranici neaktivity.
+
+CLI a fronta sdílejí krátký databázový zámek při zahájení hráčské dávky. Po založení záznamu blokuje další dávku samotný běžící záznam. Platí i pro týmové nebo hráčské výběry, které se mohou překrývat. Pokud se druhý požadavek přeskočí, lze ho spustit po ukončení prvního.
+
+Po nasazení uvolněte starou celostránkovou cache a v Historii importů vyhledejte původní ID z provozních záznamů. Zkontrolujte typ, čas startu, poslední aktivitu, stav a dostupná metadata. Pomocí `php artisan schedule:list` ověřte naplánování kontroly a po nejbližším průchodu ověřte v historii, že neaktivní běhy přešly na `stuck` a nové aktivní běhy pokračují. Z veřejného webu a členské sekce ověřte zmizení panelu i jeho požadavků Livewire.

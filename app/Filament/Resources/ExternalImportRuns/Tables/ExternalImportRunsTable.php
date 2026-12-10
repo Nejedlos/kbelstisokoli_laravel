@@ -18,6 +18,7 @@ class ExternalImportRunsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->poll('5s')
             ->columns([
                 TextColumn::make('created_at')
                     ->label(__('admin.resources.external_import_run.fields.created_at'))
@@ -26,29 +27,16 @@ class ExternalImportRunsTable
                 TextColumn::make('run_type')
                     ->label(__('admin.resources.external_import_run.fields.run_type'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'team_page' => __('admin.resources.external_import_run.run_types.team_page'),
-                        'matches_list' => __('admin.resources.external_import_run.run_types.matches_list'),
-                        'match_detail' => __('admin.resources.external_import_run.run_types.match_detail'),
-                        'preview' => __('admin.resources.external_import_run.run_types.preview'),
-                        default => $state,
-                    })
+                    ->formatStateUsing(fn (string $state): string => __('admin.resources.external_import_run.run_types')[$state] ?? $state)
                     ->sortable(),
                 TextColumn::make('status')
                     ->label(__('admin.resources.external_import_run.fields.status'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'success' => __('admin.resources.external_import_run.statuses.success'),
-                        'skipped' => __('admin.resources.external_import_run.statuses.skipped'),
-                        'failed' => __('admin.resources.external_import_run.statuses.failed'),
-                        'partial_failed' => __('admin.resources.external_import_run.statuses.partial_failed'),
-                        'running' => __('admin.resources.external_import_run.statuses.running'),
-                        default => $state,
-                    })
+                    ->formatStateUsing(fn (string $state): string => __('admin.resources.external_import_run.statuses')[$state] ?? $state)
                     ->color(fn (string $state): string => match ($state) {
                         'success' => 'success',
                         'skipped' => 'gray',
-                        'failed' => 'danger',
+                        'failed', 'stuck' => 'danger',
                         'partial_failed' => 'warning',
                         'running' => 'info',
                         default => 'gray',
@@ -64,6 +52,16 @@ class ExternalImportRunsTable
                 TextColumn::make('imported_count')
                     ->label(__('admin.resources.external_import_run.fields.imported_count_short'))
                     ->numeric()
+                    ->sortable(),
+                TextColumn::make('current_item_label')
+                    ->label(__('admin.resources.external_import_run.fields.current_item_label'))
+                    ->wrap(),
+                TextColumn::make('progress_percent')
+                    ->label(__('admin.resources.external_import_run.fields.progress_percent'))
+                    ->numeric(),
+                TextColumn::make('updated_at')
+                    ->label(__('admin.resources.external_import_run.fields.updated_at'))
+                    ->dateTime()
                     ->sortable(),
                 IconColumn::make('metadata.used_ai_fallback')
                     ->label(__('admin.resources.external_import_run.fields.ai'))
@@ -81,21 +79,10 @@ class ExternalImportRunsTable
             ->filters([
                 SelectFilter::make('run_type')
                     ->label(__('admin.resources.external_import_run.fields.run_type'))
-                    ->options([
-                        'team_page' => __('admin.resources.external_import_run.run_types.team_page'),
-                        'matches_list' => __('admin.resources.external_import_run.run_types.matches_list'),
-                        'match_detail' => __('admin.resources.external_import_run.run_types.match_detail'),
-                        'preview' => __('admin.resources.external_import_run.run_types.preview'),
-                    ]),
+                    ->options(fn (): array => __('admin.resources.external_import_run.run_types')),
                 SelectFilter::make('status')
                     ->label(__('admin.resources.external_import_run.fields.status'))
-                    ->options([
-                        'success' => __('admin.resources.external_import_run.statuses.success'),
-                        'skipped' => __('admin.resources.external_import_run.statuses.skipped'),
-                        'failed' => __('admin.resources.external_import_run.statuses.failed'),
-                        'partial_failed' => __('admin.resources.external_import_run.statuses.partial_failed'),
-                        'running' => __('admin.resources.external_import_run.statuses.running'),
-                    ]),
+                    ->options(fn (): array => __('admin.resources.external_import_run.statuses')),
                 SelectFilter::make('team_id')
                     ->label(__('admin.resources.external_import_run.fields.team'))
                     ->relationship('team', 'name'),
@@ -103,25 +90,34 @@ class ExternalImportRunsTable
                     ->label(__('admin.resources.external_import_run.fields.season'))
                     ->relationship('season', 'name'),
             ])
-            ->actions([
-                ViewAction::make()
-                    ->url(fn ($record) => "/admin/external-import-runs/{$record->id}"),
+            ->recordActions([
+                ViewAction::make(),
                 Action::make('cancel')
                     ->label(__('admin.resources.external_import_run.actions.cancel'))
                     ->icon(FilamentIcon::get(AppIcon::CANCEL))
                     ->color('danger')
+                    ->authorize('view')
                     ->requiresConfirmation()
                     ->visible(fn ($record) => $record->status === 'running')
                     ->action(fn ($record) => $record->cancel()),
+                Action::make('skip')
+                    ->label(__('admin.resources.external_import_run.actions.skip'))
+                    ->color('warning')
+                    ->authorize('view')
+                    ->requiresConfirmation()
+                    ->visible(fn ($record) => $record->status === 'running'
+                        && in_array($record->run_type, ['player_detail', 'match_detail', 'team_page'], true))
+                    ->action(fn ($record) => $record->skip()),
                 Action::make('markAsStuck')
                     ->label(__('admin.resources.external_import_run.actions.mark_as_stuck'))
                     ->icon(FilamentIcon::get(AppIcon::WARNING))
                     ->color('warning')
+                    ->authorize('view')
                     ->requiresConfirmation()
                     ->visible(fn ($record) => $record->status === 'running')
                     ->action(fn ($record) => $record->markAsStuck()),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),

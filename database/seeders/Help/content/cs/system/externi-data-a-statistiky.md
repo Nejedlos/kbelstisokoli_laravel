@@ -56,3 +56,7 @@ Při ověřování názvu soupeře v preview může starší místní název vyn
 Vynucená synchronizace hráče aktualizuje uložené zápasy na místě. Před stažením nemaže historii; při nedostupnosti zdroje nebo prázdném boxscoru zůstanou dřívější údaje zachované. Změna termínu či názvu soupeře sama nevytvoří nový zápas hráče, pokud jej externí ID jednoznačně identifikuje.
 
 Starší duplicitní řádky se automaticky nemažou ani neslučují. Pokud nelze jednoznačně určit správný řádek, import zapíše upozornění a ponechá původní údaje. Stejně přeskočí párování na neexistující účet, jiný typ entity nebo více různých účtů. Zkontrolujte párování v administraci; opakované vynucení synchronizace tuto nejednoznačnost samo nevyřeší.
+
+### Průběh a historie importů
+
+V administraci otevřete **Statistiky a data → Externí statistiky → Historie importů**. S oprávněním ke správě statistik zde uvidíte aktuální položku, průběh a poslední aktivitu. Běžící import můžete zrušit. U podporovaných detailů lze položku přeskočit. Opuštěný běh se po kontrole plánovače zobrazí ve stavu **Opuštěný běh**. Další dávku hráčů spusťte po ukončení té právě probíhající.

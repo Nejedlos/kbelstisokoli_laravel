@@ -249,7 +249,6 @@ class AdminPanelProvider extends PanelProvider
                         <x-loader-global title="Administrace" />
                         <x-impersonation-banner />
                         <x-impersonation-notification />
-                        <livewire:sync-status-bar />
                     </div>
                 ');
             })

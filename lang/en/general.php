@@ -87,6 +87,20 @@ return [
         'funnel_title' => 'Our teams and funnel',
         'funnel_subtitle' => 'We play in Letňany, but we belong to the big Kbely family.',
     ],
+    'home_today' => [
+        'title' => 'Today at the club',
+        'attendance' => 'RSVP responses',
+        'confirmed' => 'Coming',
+        'declined' => 'Not coming',
+        'maybe' => 'Maybe',
+        'action' => 'My attendance',
+        'whole_club' => 'Whole club',
+        'unknown_opponent' => 'Opponent to be confirmed',
+        'types' => [
+            'match' => 'Game',
+            'event' => 'Club event',
+        ],
+    ],
     'nav' => [
         'toggle_menu' => 'Open or close menu',
         'home' => 'Home',

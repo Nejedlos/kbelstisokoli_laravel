@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ExternalImportRun extends Model
 {
+    public const STUCK_AFTER_MINUTES = 30;
+
     protected $fillable = [
         'source_key',
         'season_id',
@@ -58,7 +61,7 @@ class ExternalImportRun extends Model
     /**
      * Zahájí nový běh importu.
      */
-    public static function start(string $sourceKey, int $seasonId, ?int $teamId, string $runType, ?string $targetExternalId): self
+    public static function start(string $sourceKey, ?int $seasonId, ?int $teamId, string $runType, ?string $targetExternalId): self
     {
         return self::create([
             'source_key' => $sourceKey,
@@ -77,12 +80,11 @@ class ExternalImportRun extends Model
      */
     public function finish(array $counts = []): void
     {
-        if (isset($counts['imported_count'])) {
-            $this->updateProgress($counts['imported_count'], $counts['total_count'] ?? $this->total_count);
-            unset($counts['imported_count'], $counts['total_count']);
-        }
+        $progress = isset($counts['imported_count'])
+            ? $this->progressAttributes($counts['imported_count'], $counts['total_count'] ?? $this->total_count)
+            : [];
 
-        $this->update(array_merge($counts, [
+        $this->updateRunning(array_merge($counts, $progress, [
             'status' => 'success',
             'finished_at' => now(),
         ]));
@@ -93,64 +95,66 @@ class ExternalImportRun extends Model
      */
     public function fail(\Throwable $e): void
     {
-        $this->update([
+        $this->updateRunning([
             'status' => 'failed',
             'finished_at' => now(),
             'error_summary' => $e->getMessage()."\n".$e->getTraceAsString(),
         ]);
     }
 
-    /**
-     * Zjistí, zda se běh nehýbe (stuck detection).
-     *
-     * @param  int  $minutes  Po kolika minutách bez aktualizace je považován za zaseknutý.
-     */
-    public function isStale(int $minutes = 15): bool
+    public function scopeInactive(Builder $query, int $minutes = self::STUCK_AFTER_MINUTES): Builder
     {
-        return $this->status === 'running' && $this->updated_at->addMinutes($minutes)->isPast();
+        return $query->where('status', 'running')->where('updated_at', '<', now()->subMinutes($minutes));
     }
 
-    /**
-     * Označí běh jako zaseknutý.
-     */
-    public function markAsStuck(): void
+    public function markAsStuck(): bool
     {
-        $this->update([
+        return $this->updateRunning([
             'status' => 'stuck',
             'finished_at' => now(),
-            'error_summary' => 'Detekováno zaseknutí (neproběhla aktualizace po delší dobu).',
-        ]);
+            'error_summary' => __('admin.resources.external_import_run.messages.stale'),
+        ], checkActivity: true);
     }
 
-    /**
-     * Zjistí, zda byl běh zrušen.
-     */
-    public function isCancelled(): bool
+    public function wasInterrupted(): bool
     {
-        return $this->fresh()?->status === 'cancelled';
+        return $this->newModelQuery()->whereKey($this->getKey())
+            ->whereIn('status', ['cancelled', 'skipped', 'stuck'])
+            ->exists();
     }
 
-    /**
-     * Označí běh jako zrušený.
-     */
-    public function cancel(?string $message = 'Zrušeno uživatelem'): void
+    public function cancel(?string $message = null): void
     {
-        $this->update([
+        $this->updateRunning([
             'status' => 'cancelled',
             'finished_at' => now(),
-            'error_summary' => $message,
+            'error_summary' => $message ?? __('admin.resources.external_import_run.messages.cancelled'),
         ]);
     }
 
-    /**
-     * Označí běh jako přeskočený (idempotence).
-     */
     public function skip(): void
     {
-        $this->update([
+        $this->updateRunning([
             'status' => 'skipped',
             'finished_at' => now(),
         ]);
+    }
+
+    private function updateRunning(array $values, bool $checkActivity = false): bool
+    {
+        $query = $this->newModelQuery()->whereKey($this->getKey())->where('status', 'running');
+        if ($checkActivity) {
+            $query->where('updated_at', $this->getRawOriginal('updated_at'));
+        }
+
+        $updated = $this->newInstance()->fill($values)->forceFill(['updated_at' => now()]);
+        if ($query->update($updated->getAttributes()) !== 1) {
+            return false;
+        }
+
+        $this->setRawAttributes(array_replace($this->getAttributes(), $updated->getAttributes()), true);
+
+        return true;
     }
 
     /**
@@ -184,7 +188,7 @@ class ExternalImportRun extends Model
      */
     public function partialFail(\Throwable $e): void
     {
-        $this->update([
+        $this->updateRunning([
             'status' => 'partial_failed',
             'finished_at' => now(),
             'error_summary' => $e->getMessage(),
@@ -211,9 +215,12 @@ class ExternalImportRun extends Model
      */
     public function updateProgress(?int $imported = null, ?int $total = null, ?string $label = null): void
     {
-        $data = [
-            'updated_at' => now(),
-        ];
+        $this->updateRunning($this->progressAttributes($imported, $total, $label));
+    }
+
+    private function progressAttributes(?int $imported, ?int $total, ?string $label = null): array
+    {
+        $data = [];
 
         $currentImported = $imported ?? $this->imported_count;
         $currentTotal = $total ?? $this->total_count;
@@ -234,7 +241,7 @@ class ExternalImportRun extends Model
             $data['progress_percent'] = round(($currentImported / $currentTotal) * 100, 2);
         }
 
-        $this->update($data);
+        return $data;
     }
 
     /**
@@ -242,7 +249,7 @@ class ExternalImportRun extends Model
      */
     public function updateMetadata(array $data): void
     {
-        $this->update([
+        $this->updateRunning([
             'metadata' => array_merge($this->metadata ?? [], $data),
         ]);
     }

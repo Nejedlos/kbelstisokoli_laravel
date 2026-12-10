@@ -23,7 +23,7 @@ Profil i doporučení na dashboardu odkazují na společný průvodce `/auth/two
 ## Technické body
 
 - `TwoFactorService` sjednocuje potvrzení relace, výzvu a ověření zapamatovaného zařízení.
-- `EnsureTwoFactorEnabled` a `CheckTwoFactorTimeout` jsou součástí skupiny `web` i trvalých auth middleware Filamentu, aby kontrola platila také pro Livewire akce a pomocné admin endpointy (včetně zahájení impersonace).
+- `EnsureTwoFactorEnabled` a `CheckTwoFactorTimeout` jsou součástí skupiny `web` i trvalých auth middleware Filamentu, aby kontrola platila také pro chráněné Livewire akce a pomocné admin endpointy (včetně zahájení impersonace). Veřejné trasy mají výjimku. Livewire uplatňuje kontrolu podle ověřené původní trasy.
 - Nepotvrzený secret není aktivní 2FA. Člen se kvůli nedokončenému nastavení nedostane do zacyklené přihlašovací výzvy.
 - Potvrzení relace a cookie zařízení jsou svázány s uživatelem, heslem a aktuálním 2FA secretem pomocí HMAC. Cookie má také serverem ověřované datum expirace. Staré cookies bez těchto údajů vyžadují nové ověření. Změna hesla nebo secretu zneplatní starý důkaz.
 - Screenshot parametr ani běžný header neopravňuje k obejití 2FA. Interní autorizovaný render používá atribut platný pouze pro daný požadavek; nepřidává výjimku do session pro další požadavky.

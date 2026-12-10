@@ -11,8 +11,12 @@ use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\RunSchedulerController;
 use App\Http\Controllers\Public\SearchController;
 use App\Http\Controllers\Public\TeamController;
+use App\Http\Controllers\Public\TodayEventsController;
 use App\Http\Controllers\Public\TrainingController;
 use App\Http\Controllers\PublicLeadController;
+use App\Http\Middleware\CheckTwoFactorTimeout;
+use App\Http\Middleware\EnsureTwoFactorEnabled;
+use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Models\Gallery;
 use App\Models\Page;
 use App\Models\Post;
@@ -33,7 +37,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/system/schedule/{token}', RunSchedulerController::class)->name('system.schedule');
 
-Route::name('public.')->middleware(['public.maintenance', 'redirects'])->group(function (): void {
+Route::get('/dnes-v-klubu', TodayEventsController::class)
+    ->withoutMiddleware('web')
+    ->middleware([SecurityHeadersMiddleware::class, 'public.maintenance'])
+    ->name('public.home.today-events');
+
+Route::name('public.')->middleware(['public.maintenance', 'redirects'])->withoutMiddleware([EnsureTwoFactorEnabled::class, CheckTwoFactorTimeout::class])->group(function (): void {
     // Úvod
     Route::get('/', HomeController::class)->name('home');
 

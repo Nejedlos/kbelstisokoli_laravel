@@ -104,8 +104,7 @@ class SystemConsole extends Page
             }
 
             // 2. Zaseknuté importy (ExternalImportRun)
-            $kpi['imports'] = ExternalImportRun::where('status', 'running')
-                ->where('updated_at', '<', now()->subMinutes(15))
+            $kpi['imports'] = ExternalImportRun::inactive()
                 ->get()
                 ->map(fn ($run) => [
                     'id' => $run->id,
@@ -163,13 +162,9 @@ class SystemConsole extends Page
 
     public function fixStuckImport(int $id): void
     {
-        $run = ExternalImportRun::find($id);
-        if ($run) {
-            $run->update([
-                'status' => 'failed',
-                'error_summary' => 'Terminated manually from System Console (Stuck detection).',
-                'finished_at' => now(),
-            ]);
+        abort_unless(auth()->user()?->can('manage_stats'), 403);
+        $run = ExternalImportRun::inactive()->find($id);
+        if ($run?->markAsStuck()) {
             Cache::forget('system_console_kpi_data');
             Notification::make()
                 ->title(__('admin/system-console.diagnostics.kpi.actions.import_fixed', ['id' => $id]))
@@ -225,13 +220,11 @@ class SystemConsole extends Page
 
     public function fixAllStuckImports(): void
     {
-        $count = ExternalImportRun::where('status', 'running')
-            ->where('updated_at', '<', now()->subMinutes(15))
-            ->update([
-                'status' => 'failed',
-                'error_summary' => 'Bulk terminated from System Console (Stuck detection).',
-                'finished_at' => now(),
-            ]);
+        abort_unless(auth()->user()?->can('manage_stats'), 403);
+        $count = 0;
+        foreach (ExternalImportRun::inactive()->lazyById() as $run) {
+            $count += (int) $run->markAsStuck();
+        }
 
         Cache::forget('system_console_kpi_data');
 

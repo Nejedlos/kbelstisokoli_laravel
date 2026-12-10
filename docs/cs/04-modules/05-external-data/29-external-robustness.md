@@ -94,7 +94,7 @@ Uživatel může běžící synchronizaci zrušit:
 ### Detekce zaseknutí (Stuck Detection)
 Pokud proces synchronizace přestane odpovídat (např. kvůli neošetřenému síťovému timeoutu nebo zablokování PHP procesu), systém jej dokáže identifikovat:
 - **Pravidlo:** Pokud se stav `updated_at` u běžící synchronizace (`status = running`) nepohne déle než 30 minut, je považována za zaseknutou.
-- **Automatické čištění:** Příkaz `php artisan stats:check-stuck-syncs` prochází všechny běžící importy a ty zaseknuté označí stavem `stuck`. Tento příkaz je doporučeno spouštět periodicky přes Scheduler.
+- **Automatické čištění:** Příkaz `php artisan stats:check-stuck-syncs` prochází všechny běžící importy a ty zaseknuté označí stavem `stuck`. Scheduler spouští kontrolu po pěti minutách s výchozí hranicí 30 minut bez aktivity.
 
 ## 8. Co dělat, když se změní HTML?
 

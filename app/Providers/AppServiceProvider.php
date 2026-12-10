@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\CheckTwoFactorTimeout;
+use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Livewire\Public\HeroEvents;
 use App\Livewire\Public\StandingsTable;
 use App\Livewire\Public\TeamSeasonStats;
@@ -64,6 +66,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -165,6 +168,12 @@ class AppServiceProvider extends ServiceProvider
         // 1. Explicitní registrace Livewire komponent pro zajištění správné discovery v produkci (zejména pro lazy loading)
         // Musí proběhnout co nejdříve, před případnými chybami v bootování ostatních služeb
         if (class_exists(Livewire::class)) {
+            Livewire::addPersistentMiddleware([
+                PermissionMiddleware::class,
+                EnsureTwoFactorEnabled::class,
+                CheckTwoFactorTimeout::class,
+            ]);
+
             // Registrujeme obě varianty názvů (pomlčkovou pro náš kód, tečkovou pro standardní Livewire discovery)
             Livewire::component('public-hero-events', HeroEvents::class);
             Livewire::component('public.hero-events', HeroEvents::class);

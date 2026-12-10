@@ -22,7 +22,7 @@ Běžný člen může rozpracované nastavení opustit a později dokončit. Dok
 
 V průvodci lze po ověření zobrazit a obnovit záložní kódy. Vygenerování nových kódů okamžitě zneplatní původní.
 
-Při přihlášení lze na vlastním zařízení zvolit zapamatování na 30 dní. Tato volba následuje až po úspěšném 2FA. Změna hesla nebo reset 2FA může vyžádat nové ověření zařízení.
+Při přihlášení lze na vlastním zařízení zvolit zapamatování na 30 dní. Tato volba následuje až po úspěšném 2FA. Po vypršení běžné relace může být důvěra zařízení stále platná. Změna hesla nebo reset 2FA vyžaduje nové ověření zařízení. Veřejný web můžete číst i bez čerstvého 2FA. Kontrola se provede při vstupu do členské sekce či administrace nebo při chráněné akci.
 
 Běžný člen si může dobrovolné 2FA v profilu vypnout po potřebném ověření. Účet s přístupem do administrace si povinné 2FA vypnout nemůže.
 

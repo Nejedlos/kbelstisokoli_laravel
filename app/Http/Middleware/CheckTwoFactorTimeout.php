@@ -11,6 +11,12 @@ class CheckTwoFactorTimeout
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // The Livewire transport can contain several components. Livewire runs
+        // these checks per verified snapshot using its original route.
+        if ($request->routeIs('*livewire.update')) {
+            return $next($request);
+        }
+
         $user = $request->user();
         $twoFactor = app(TwoFactorService::class);
 
@@ -22,6 +28,6 @@ class CheckTwoFactorTimeout
             return $next($request);
         }
 
-        return $twoFactor->challenge($request, $user, auth()->viaRemember());
+        return $twoFactor->challenge($request, $user, $twoFactor->hasRememberedLogin($request, $user));
     }
 }

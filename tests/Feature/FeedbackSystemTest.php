@@ -81,11 +81,10 @@ class FeedbackSystemTest extends TestCase
         $response->assertSee('ks-fb-loader');
     }
 
-    public function test_widget_redirects_guest_to_login(): void
+    public function test_widget_returns_no_content_for_a_guest(): void
     {
         $response = $this->get('/feedback/widget');
-        $response->assertStatus(302);
-        $response->assertRedirect('/login');
+        $response->assertNoContent();
     }
 
     public function test_widget_renders_successfully_for_auth(): void

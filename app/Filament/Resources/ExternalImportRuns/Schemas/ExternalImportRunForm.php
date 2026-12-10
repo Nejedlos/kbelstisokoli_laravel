@@ -28,24 +28,11 @@ class ExternalImportRunForm
                             ->readOnly(),
                         TextInput::make('run_type')
                             ->label(__('admin.resources.external_import_run.fields.run_type'))
-                            ->formatStateUsing(fn (string $state): string => match ($state) {
-                                'team_page' => __('admin.resources.external_import_run.run_types.team_page'),
-                                'matches_list' => __('admin.resources.external_import_run.run_types.matches_list'),
-                                'match_detail' => __('admin.resources.external_import_run.run_types.match_detail'),
-                                'preview' => __('admin.resources.external_import_run.run_types.preview'),
-                                default => $state,
-                            })
+                            ->formatStateUsing(fn (string $state): string => __('admin.resources.external_import_run.run_types')[$state] ?? $state)
                             ->readOnly(),
                         TextInput::make('status')
                             ->label(__('admin.resources.external_import_run.fields.status'))
-                            ->formatStateUsing(fn (string $state): string => match ($state) {
-                                'success' => __('admin.resources.external_import_run.statuses.success'),
-                                'skipped' => __('admin.resources.external_import_run.statuses.skipped'),
-                                'failed' => __('admin.resources.external_import_run.statuses.failed'),
-                                'partial_failed' => __('admin.resources.external_import_run.statuses.partial_failed'),
-                                'running' => __('admin.resources.external_import_run.statuses.running'),
-                                default => $state,
-                            })
+                            ->formatStateUsing(fn (string $state): string => __('admin.resources.external_import_run.statuses')[$state] ?? $state)
                             ->readOnly(),
                         TextInput::make('season.name')
                             ->label(__('admin.resources.external_import_run.fields.season'))
@@ -66,6 +53,9 @@ class ExternalImportRunForm
                         TextInput::make('finished_at')
                             ->label(__('admin.resources.external_import_run.fields.finished_at'))
                             ->readOnly(),
+                        TextInput::make('updated_at')
+                            ->label(__('admin.resources.external_import_run.fields.updated_at'))
+                            ->readOnly(),
                         TextInput::make('created_at')
                             ->label(__('admin.resources.external_import_run.fields.created_at'))
                             ->readOnly(),
@@ -73,6 +63,15 @@ class ExternalImportRunForm
                 Section::make(__('admin.resources.external_import_run.sections.results'))
                     ->columns(3)
                     ->schema([
+                        TextInput::make('current_item_label')
+                            ->label(__('admin.resources.external_import_run.fields.current_item_label'))
+                            ->readOnly(),
+                        TextInput::make('progress_percent')
+                            ->label(__('admin.resources.external_import_run.fields.progress_percent'))
+                            ->readOnly(),
+                        TextInput::make('total_count')
+                            ->label(__('admin.resources.external_import_run.fields.total_count'))
+                            ->readOnly(),
                         TextInput::make('extracted_count')
                             ->label(__('admin.resources.external_import_run.fields.extracted_count'))
                             ->numeric()

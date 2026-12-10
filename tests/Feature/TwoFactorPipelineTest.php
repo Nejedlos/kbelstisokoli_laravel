@@ -3,13 +3,17 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\Dashboard;
 use App\Models\Role;
+use App\Models\Training;
 use App\Models\User;
 use App\Services\Auth\TwoFactorService;
 use App\Support\AuthRedirect;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
@@ -22,17 +26,146 @@ class TwoFactorPipelineTest extends TestCase
 
     private function filamentLogin(User $user, bool $remember = false): TestResponse
     {
-        $html = $this->get('/admin/login')->assertOk()->getContent();
-        preg_match_all('/wire:snapshot="([^"]+)"/', $html, $matches);
-        $snapshot = collect($matches[1])->map(fn ($value) => html_entity_decode($value, ENT_QUOTES))
-            ->first(fn ($value) => json_decode($value, true)['memo']['name'] === Login::class);
-        $this->assertNotNull($snapshot, json_encode(collect($matches[1])->map(fn ($value) => json_decode(html_entity_decode($value, ENT_QUOTES), true)['memo']['name'])->all()));
+        $snapshot = $this->snapshot($this->get('/admin/login')->assertOk(), Login::class);
 
-        return $this->withHeader('X-Livewire', 'true')->postJson(route('default-livewire.update'), [
+        return $this->withCredentials()->withHeader('X-Livewire', 'true')->postJson(route('default-livewire.update'), [
             'components' => [[
                 'snapshot' => $snapshot,
                 'updates' => ['data.email' => $user->email, 'data.password' => 'password', 'data.remember' => $remember],
                 'calls' => [['method' => 'authenticate', 'params' => []]],
+            ]],
+        ]);
+    }
+
+    public function test_public_page_keeps_expired_2fa_and_the_intended_url_untouched(): void
+    {
+        $user = $this->with2FA($this->createAdmin());
+        $intended = route('member.profile.edit');
+        $this->actingAs($user)->withSession([
+            'url.intended' => $intended,
+            'auth.2fa_confirmed_at' => now()->subSeconds(config('auth.2fa_timeout') + 1)->timestamp,
+            'auth.2fa_fingerprint' => app(TwoFactorService::class)->fingerprint($user),
+        ]);
+        $this->get(route('public.about'))->assertOk()->assertSessionHas('url.intended', $intended);
+        $this->assertAuthenticatedAs($user);
+        $this->get(route('feedback.widget'))->assertNoContent()->assertSessionHas('url.intended', $intended);
+        $this->postJson(route('feedback.store'), [])->assertRedirect(route('two-factor.login'));
+    }
+
+    public function test_refresh_from_a_public_livewire_snapshot_does_not_prompt_for_2fa(): void
+    {
+        $page = $this->get(route('public.contact-form'))->assertOk();
+        $snapshot = $this->snapshot($page, 'contact-form');
+        $user = $this->with2FA($this->createAdmin());
+        $this->actingAs($user);
+        $this->refreshSnapshot($snapshot)->assertOk()->assertJsonMissingPath('components.0.effects.redirect');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    #[DataProvider('privatePages')]
+    public function test_private_livewire_snapshots_keep_two_factor_checks(string $path, string $component): void
+    {
+        $user = $this->with2FA($this->createAdmin());
+        $this->actingAs($user);
+        $this->confirm2FA($user);
+
+        $snapshot = $this->snapshot($this->get($path)->assertOk(), $component);
+        $intended = route('member.profile.edit');
+        $this->withSession(['auth.2fa_confirmed_at' => 0, 'url.intended' => $intended]);
+        $this->refreshSnapshot($snapshot)->assertRedirect(route('two-factor.login'))->assertSessionHas('url.intended', $intended);
+    }
+
+    public static function privatePages(): array
+    {
+        return [
+            'member' => ['/clenska-sekce/dashboard', 'member.notification-dropdown'],
+            'admin' => ['/admin', Dashboard::class],
+        ];
+    }
+
+    public function test_member_detail_is_restored_after_login_and_the_second_factor(): void
+    {
+        $user = $this->with2FA($this->createMember());
+        $training = Training::create(['starts_at' => now()->addHour(), 'ends_at' => now()->addHours(2)]);
+        $detail = route('member.attendance.show', ['type' => 'training', 'id' => $training->id]);
+
+        $this->get($detail)->assertUnauthorized()->assertSee(route('login'), false)->assertSessionHas('url.intended', $detail);
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('two-factor.login'));
+        $this->get(route('two-factor.login'))->assertOk();
+        $this->post(route('two-factor.login.store'), ['code' => $this->code($user)])->assertRedirect($detail);
+        $this->get($detail)->assertOk();
+    }
+
+    public function test_both_login_forms_accept_a_device_after_the_session_has_expired(): void
+    {
+        $user = $this->with2FA($this->createAdmin());
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('two-factor.login'));
+        $issue = $this->post(route('two-factor.login.store'), [
+            'code' => $this->code($user),
+            'remember_device' => true,
+        ]);
+        $proof = $issue->getCookie('2fa_remember')->getValue();
+        $this->withoutFirstFactorSession();
+        $this->withCookie('2fa_remember', $proof);
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('member.dashboard'))->assertCookieMissing('2fa_remember');
+        $this->get(route('member.dashboard'))->assertOk();
+
+        $this->withoutFirstFactorSession();
+        $this->withSession(['url.intended' => url('/admin')]);
+        $this->filamentLogin($user)->assertOk()->assertJsonPath('components.0.effects.redirect', url('/admin'))
+            ->assertCookieMissing('2fa_remember');
+        $this->get('/admin')->assertOk();
+    }
+
+    public function test_recaller_survives_public_visit_with_an_expired_session(): void
+    {
+        $user = $this->with2FA($this->createMember());
+        $this->post('/login', ['email' => $user->email, 'password' => 'password', 'remember' => '1']);
+        $recaller = Auth::guard('web')->getRecallerName();
+        $issue = $this->post(route('two-factor.login.store'), ['code' => $this->code($user), 'remember_device' => true]);
+        $loginCookie = $issue->getCookie($recaller)->getValue();
+        $proof = $issue->getCookie('2fa_remember')->getValue();
+
+        $this->withoutFirstFactorSession();
+        $this->withCookie($recaller, $loginCookie)->withCookie('2fa_remember', $proof);
+        $this->get(route('public.about'))->assertOk()->assertSessionMissing('auth.2fa_confirmed_at');
+        Auth::forgetGuards();
+        $this->get(route('member.dashboard'))->assertOk()->assertSessionHas('auth.2fa_confirmed_at');
+
+        $this->withoutFirstFactorSession();
+        $this->withCookie('2fa_remember', '');
+        $this->get(route('public.about'))->assertOk();
+        Auth::forgetGuards();
+        $this->get(route('member.dashboard'))->assertRedirect(route('two-factor.login'))->assertSessionHas('login.remember', true);
+        $this->post(route('two-factor.login.store'), ['code' => $this->code($user)])->assertCookie($recaller);
+    }
+
+    private function withoutFirstFactorSession(): void
+    {
+        session()->invalidate();
+        Auth::forgetGuards();
+    }
+
+    private function snapshot(TestResponse $page, string $component): string
+    {
+        preg_match_all('/wire:snapshot="([^"]+)"/', $page->getContent(), $matches);
+        $snapshot = collect($matches[1])->map(fn ($value) => html_entity_decode($value, ENT_QUOTES))
+            ->first(fn ($value) => json_decode($value, true)['memo']['name'] === $component);
+        $this->assertNotNull($snapshot, $component);
+
+        return $snapshot;
+    }
+
+    private function refreshSnapshot(string $snapshot): TestResponse
+    {
+        return $this->withCredentials()->withHeader('X-Livewire', 'true')->postJson(route('default-livewire.update'), [
+            'components' => [[
+                'snapshot' => $snapshot,
+                'updates' => [],
+                'calls' => [['method' => '$refresh', 'params' => []]],
             ]],
         ]);
     }
@@ -49,12 +182,12 @@ class TwoFactorPipelineTest extends TestCase
             $this->assertTrue($user->canAccessAdmin());
             $this->actingAs($user);
 
-            foreach (['/admin', route('member.dashboard'), route('member.profile.edit'), route('public.home'), '/admin/users/search-ajax'] as $url) {
+            foreach (['/admin', route('member.dashboard'), route('member.profile.edit'), '/admin/users/search-ajax'] as $url) {
                 $this->get($url)->assertRedirect(route('auth.two-factor-setup'));
             }
             $this->post(route('member.profile.update'), ['name' => 'Unauthorized change'])->assertRedirect(route('auth.two-factor-setup'));
             $this->assertNotEquals('Unauthorized change', $user->fresh()->name);
-            $this->post(route('default-livewire.update'), ['components' => []])->assertRedirect(route('auth.two-factor-setup'));
+            $this->get(route('public.about'))->assertOk();
             $this->assertTrue($user->hasRole('player'));
         }
     }

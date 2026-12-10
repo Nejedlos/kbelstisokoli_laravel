@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\FeedbackReportNotification;
 use App\Models\FeedbackReport;
+use App\Services\Auth\TwoFactorService;
 use App\Services\BrandingService;
 use App\Services\ScreenshotService;
 use App\Support\AppVersion;
@@ -19,9 +20,14 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class FeedbackController extends Controller
 {
-    public function renderWidget(Request $request): string
+    public function renderWidget(Request $request, TwoFactorService $twoFactor): SymfonyResponse
     {
-        return view('partials.feedback-widget')->render();
+        $user = $request->user();
+        if (! $user || ! $twoFactor->canUseAuthenticatedFeatures($request, $user)) {
+            return response()->noContent()->header('Cache-Control', 'private, no-store');
+        }
+
+        return response()->view('partials.feedback-widget')->header('Cache-Control', 'private, no-store');
     }
 
     public function snapshot(string $token): View

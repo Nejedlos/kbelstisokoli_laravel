@@ -3,11 +3,15 @@
 namespace App\Livewire\Public;
 
 use App\Support\HeroEventsHelper;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class HeroEvents extends Component
 {
     public string $alignment = 'left';
+
+    #[Locked]
+    public bool $excludeToday = false;
 
     public function placeholder()
     {
@@ -24,7 +28,7 @@ class HeroEvents extends Component
 
     public function render()
     {
-        $upcomingEvents = HeroEventsHelper::getUpcomingEvents();
+        $upcomingEvents = HeroEventsHelper::getUpcomingEvents($this->excludeToday);
 
         return view('livewire.public.hero-events', [
             'upcomingEvents' => $upcomingEvents,

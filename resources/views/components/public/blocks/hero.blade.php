@@ -1,4 +1,4 @@
-@cacheFragment('block_hero_' . ($data['media_asset_id'] ?? 'none') . '_' . md5($data['headline'] ?? '') . '_' . app()->getLocale() . '_' . (auth()->id() ? 'a' : 'g'), 3600)
+@cacheFragment('block_hero_' . ($data['media_asset_id'] ?? 'none') . '_' . md5($data['headline'] ?? '') . '_' . app()->getLocale() . '_' . (auth()->id() ? 'a' : 'g') . '_' . (int) ($data['exclude_today'] ?? false), 3600)
 @php
     $asset = isset($data['media_asset_id']) ? \App\Models\MediaAsset::find($data['media_asset_id']) : null;
     $imageUrl = $asset ? $asset->getUrl('large') : ($data['image_url'] ?? null);
@@ -200,7 +200,7 @@
             @endphp
 
             @if($showEvents)
-                @livewire('public.hero-events', ['alignment' => $alignment, 'lazy' => true])
+                @livewire('public.hero-events', ['alignment' => $alignment, 'excludeToday' => (bool) ($data['exclude_today'] ?? false), 'lazy' => true])
             @endif
 
             @if(($data['cta_label'] ?? null) || ($data['cta_secondary_label'] ?? null) || ($data['cta_tertiary_label'] ?? null))

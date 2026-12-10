@@ -317,7 +317,7 @@ return [
             'stuck' => 'Stuck',
             'stale' => 'Stale',
             'stuck_desc' => 'Processes running for more than 30 minutes.',
-            'stale_desc' => 'Imports in "running" state without update.',
+            'stale_desc' => 'Running imports with no updates for more than 30 minutes.',
             'cleanup_desc' => 'Tables with high record counts.',
             'kill' => 'Kill',
             'fix' => 'Fix',
@@ -326,7 +326,7 @@ return [
             'actions' => [
                 'process_killed' => 'Process :pid was killed.',
                 'process_kill_failed' => 'Failed to kill process :pid.',
-                'import_fixed' => 'Import :id was marked as failed.',
+                'import_fixed' => 'Import :id was marked as stuck.',
                 'table_pruned' => 'Table :table was pruned.',
                 'bulk_imports_fixed' => ':count stuck imports were fixed.',
                 'bulk_processes_killed' => ':count Artisan processes were killed.',

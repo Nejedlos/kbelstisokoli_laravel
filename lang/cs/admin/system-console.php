@@ -324,7 +324,7 @@ return [
             'stuck' => 'Zaseknutý',
             'stale' => 'Neaktivní',
             'stuck_desc' => 'Procesy běžící déle než 30 minut.',
-            'stale_desc' => 'Importy v stavu "running" bez aktualizace.',
+            'stale_desc' => 'Běžící importy bez aktualizace déle než 30 minut.',
             'cleanup_desc' => 'Tabulky s velkým počtem záznamů.',
             'kill' => 'Ukončit',
             'fix' => 'Opravit',
@@ -333,7 +333,7 @@ return [
             'actions' => [
                 'process_killed' => 'Proces :pid byl ukončen.',
                 'process_kill_failed' => 'Nepodařilo se ukončit proces :pid.',
-                'import_fixed' => 'Import :id byl označen jako selhaný.',
+                'import_fixed' => 'Import :id byl označen jako opuštěný.',
                 'table_pruned' => 'Tabulka :table byla vyčištěna.',
                 'bulk_imports_fixed' => 'Bylo opraveno :count zaseknutých importů.',
                 'bulk_processes_killed' => 'Bylo ukončeno :count Artisan procesů.',

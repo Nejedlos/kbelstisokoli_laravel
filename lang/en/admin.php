@@ -75,6 +75,10 @@ return [
                 'metadata' => 'Metadata & Technical Details',
             ],
             'fields' => [
+                'updated_at' => 'Last activity',
+                'current_item_label' => 'Current item',
+                'progress_percent' => 'Progress (%)',
+                'total_count' => 'Total',
                 'source' => 'Source',
                 'run_type' => 'Run Type',
                 'status' => 'Status',
@@ -96,12 +100,17 @@ return [
                 'duration' => 'Duration',
             ],
             'run_types' => [
+                'player_sync_batch' => 'Player sync',
+                'player_sync_excesive' => 'Full player history sync',
+                'player_detail' => 'Player detail',
                 'team_page' => 'Team (roster)',
                 'matches_list' => 'Matches List',
                 'match_detail' => 'Match Detail',
                 'preview' => 'Preview',
             ],
             'statuses' => [
+                'cancelled' => 'Cancelled',
+                'stuck' => 'Stuck',
                 'success' => 'Success',
                 'skipped' => 'Skipped',
                 'failed' => 'Failed',
@@ -112,10 +121,17 @@ return [
                 'html_info' => 'Original HTML: :size KB | Sanitized: :sanitized KB | Timeout: :timeout s',
             ],
             'actions' => [
+                'skip' => 'Skip item',
                 'copy_error' => 'Copy error',
                 'copied' => 'Copied!',
                 'cancel' => 'Cancel run',
                 'mark_as_stuck' => 'Mark as stuck',
+            ],
+            'messages' => [
+                'batch_running' => 'Player sync is already running. A second batch was skipped.',
+                'interrupted' => 'The sync was interrupted.',
+                'stale' => 'The run was marked as stuck. Activity did not change after it was selected for review.',
+                'cancelled' => 'Cancelled',
             ],
         ],
         'external_entity_mapping' => [

@@ -27,3 +27,7 @@ U akcí typu "Kemp" nebo "Soustředění" je často vyžadován účastnický po
 ### Tipy pro organizátory
 - **Místo s mapou**: U akcí mimo halu Kbely (např. soustředění v horách) vložte přesné GPS souřadnice, aby se účastníkům v mobilu otevřela navigace.
 - **Oznámení (Push)**: Po vytvoření důležité akce (např. valná hromada) doporučujeme využít modul "Oznámení" k hromadnému rozeslání upozornění s odkazem na detail akce.
+
+### Dnes v klubu na hlavním webu
+
+Dnešní veřejná akce se zobrazí pod hlavním bannerem. Při zapnuté docházce jsou vidět tři součty odpovědí a odkaz **Moje docházka** do členské sekce. Vypnutím docházky skryjete součty a odkaz. Viditelnost samotné akce řídí přepínač **Veřejná akce?**. Jména, omluvy, poznámky a skutečná prezence patří do chráněné evidence.

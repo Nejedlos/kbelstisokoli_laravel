@@ -43,7 +43,7 @@ class PlayerSyncService
         $parentRun = $options['parent_run'] ?? null;
 
         // Kontrola, zda nebyl běh zrušen
-        if ($parentRun && ($parentRun->status === 'cancelled' || $parentRun->status === 'skipped')) {
+        if ($parentRun && $parentRun->wasInterrupted()) {
             return 0;
         }
 
@@ -62,7 +62,7 @@ class PlayerSyncService
         $url = "https://cz.basketball/hrac/{$extId}";
 
         // Vytvoříme běh importu pro logování
-        $seasonId = Season::where('is_active', true)->first()?->id ?? 0;
+        $seasonId = Season::where('is_active', true)->value('id');
         $run = ExternalImportRun::start('czbasketball', $seasonId, null, 'player_detail', $extId);
 
         try {
@@ -73,7 +73,9 @@ class PlayerSyncService
             $html = $this->fetcher->fetch($url);
 
             // Kontrola zrušení po fetch (který mohl trvat dlouho)
-            if ($run->isCancelled() || $run->status === 'skipped' || ($parentRun && ($parentRun->isCancelled() || $parentRun->status === 'skipped'))) {
+            if ($run->wasInterrupted() || $parentRun?->wasInterrupted()) {
+                $run->cancel();
+
                 return 0;
             }
 
@@ -158,6 +160,12 @@ class PlayerSyncService
             $historyResult = 1; // Defaultně úspěch
             if ($options['excesive'] ?? true) {
                 $historyResult = $this->syncExcesiveHistory($user, $data['available_seasons'] ?? [], $run, $options);
+            }
+
+            if ($run->wasInterrupted() || $parentRun?->wasInterrupted()) {
+                $run->cancel();
+
+                return 0;
             }
 
             // 6. Přepočet souhrnů pro všechny dostupné sezóny
@@ -504,8 +512,8 @@ class PlayerSyncService
             }
 
             // Kontrola zrušení (u rodiče i aktuálního běhu)
-            if (($parentRun && ($parentRun->isCancelled() || $parentRun->status === 'skipped')) ||
-                ($run && ($run->isCancelled() || $run->status === 'skipped'))) {
+            if (($parentRun && $parentRun->wasInterrupted()) ||
+                ($run && $run->wasInterrupted())) {
                 return 0;
             }
 
@@ -555,8 +563,8 @@ class PlayerSyncService
                 $html = $this->fetcher->fetch($url);
 
                 // Kontrola zrušení po fetch
-                if (($parentRun && ($parentRun->isCancelled() || $parentRun->status === 'skipped')) ||
-                    ($run && ($run->isCancelled() || $run->status === 'skipped'))) {
+                if (($parentRun && $parentRun->wasInterrupted()) ||
+                    ($run && $run->wasInterrupted())) {
                     return 0;
                 }
 
@@ -568,8 +576,8 @@ class PlayerSyncService
 
                 foreach ($matches as $matchData) {
                     // Kontrola zrušení
-                    if (($parentRun && ($parentRun->isCancelled() || $parentRun->status === 'skipped')) ||
-                        ($run && ($run->isCancelled() || $run->status === 'skipped'))) {
+                    if (($parentRun && $parentRun->wasInterrupted()) ||
+                        ($run && $run->wasInterrupted())) {
                         return 0;
                     }
 

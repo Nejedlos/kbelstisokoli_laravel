@@ -9,6 +9,8 @@ use App\Http\Controllers\MediaDownloadController;
 use App\Http\Controllers\Public\LanguageController;
 use App\Http\Controllers\ScreenshotRenderController;
 use App\Http\Controllers\System\CronController;
+use App\Http\Middleware\CheckTwoFactorTimeout;
+use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\EnsureValidTwoFactorChallenge;
 use App\Services\BrandingService;
 use App\Support\AuthRedirect;
@@ -83,7 +85,7 @@ Route::match(['get', 'post'], '/attendance/email/unsubscribe', [AttendanceEmailC
 
 // Feedback systém
 Route::get('/feedback/widget', [FeedbackController::class, 'renderWidget'])
-    ->middleware(['web', 'auth'])
+    ->withoutMiddleware([EnsureTwoFactorEnabled::class, CheckTwoFactorTimeout::class])
     ->name('feedback.widget');
 
 Route::post('/feedback', [FeedbackController::class, 'store'])
@@ -144,4 +146,5 @@ Route::middleware(['web'])->group(function () {
 });
 
 // --- Redirects ze starého webu ---
-require __DIR__.'/redirects.php';
+Route::withoutMiddleware([EnsureTwoFactorEnabled::class, CheckTwoFactorTimeout::class])
+    ->group(__DIR__.'/redirects.php');

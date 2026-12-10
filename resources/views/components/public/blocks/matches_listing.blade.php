@@ -1,7 +1,7 @@
 @php
     $listingType = ($data['type'] ?? 'upcoming') === 'latest' ? 'latest' : 'upcoming';
     $matches = app(\App\Services\PublicMatchListingService::class)
-        ->forCurrentSeason($listingType, (int) ($data['limit'] ?? 5));
+        ->forCurrentSeason($listingType, (int) ($data['limit'] ?? 5), (bool) ($data['exclude_today'] ?? false));
 @endphp
 
 <section class="block-matches-listing section-padding bg-slate-50">

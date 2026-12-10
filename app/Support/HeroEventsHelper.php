@@ -12,10 +12,11 @@ class HeroEventsHelper
     /**
      * Získá nejbližší akce (zápasy, klubové akce nebo dnešní tréninky) napříč všemi týmy.
      */
-    public static function getUpcomingEvents(): Collection
+    public static function getUpcomingEvents(bool $excludeToday = false): Collection
     {
         $now = now();
-        $today = today();
+        $today = today('Europe/Prague');
+        $tomorrow = $today->copy()->addDay();
 
         // 1. Získáme nejbližší zápasy (přednačteme týmy a počet přihlášených)
         $matches = BasketballMatch::with('teams')
@@ -23,6 +24,7 @@ class HeroEventsHelper
                 $query->where('planned_status', 'confirmed');
             }])
             ->where('scheduled_at', '>', $now)
+            ->when($excludeToday, fn ($query) => $query->where('scheduled_at', '>=', $tomorrow))
             ->where('status', '!=', 'cancelled')
             ->whereHas('teams')
             ->orderBy('scheduled_at')
@@ -35,6 +37,7 @@ class HeroEventsHelper
                 $query->where('planned_status', 'confirmed');
             }])
             ->where('starts_at', '>', $now)
+            ->when($excludeToday, fn ($query) => $query->where('starts_at', '>=', $tomorrow))
             ->where('is_public', true)
             ->whereHas('teams')
             ->orderBy('starts_at')
@@ -42,7 +45,7 @@ class HeroEventsHelper
             ->get();
 
         // 3. Získáme dnešní tréninky (přednačteme týmy a počet přihlášených)
-        $trainings = Training::with('teams')
+        $trainings = $excludeToday ? collect() : Training::with('teams')
             ->withCount(['attendances as confirmed_count' => function ($query) {
                 $query->where('planned_status', 'confirmed');
             }])
@@ -112,7 +115,7 @@ class HeroEventsHelper
             'is_home' => $isMatch ? $event->is_home : true,
             'opponent' => $isMatch ? $event->official_opponent_name : null,
             'url' => $url,
-            'confirmed_count' => $event->confirmed_count ?? 0,
+            'confirmed_count' => $event instanceof ClubEvent && ! $event->rsvp_enabled ? 0 : ($event->confirmed_count ?? 0),
         ];
     }
 }

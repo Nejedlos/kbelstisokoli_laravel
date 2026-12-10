@@ -65,6 +65,7 @@ Mezi tyto úlohy patří:
 ### 3.2 Statické úlohy (Kód)
 
 Některé kritické systémové úlohy jsou definovány přímo v kódu v `bootstrap/app.php` nebo `routes/console.php`:
+- **Kontrola opuštěných importů** běží každých pět minut pod názvem `stats:check-stuck-syncs`. Výsledné stavy jsou v Historii importů.
 - **Scheduler Heartbeat**: Každou minutu (pro monitoring běhu plánovače a debug panelu).
 
 ## 4. Monitoring a Logování

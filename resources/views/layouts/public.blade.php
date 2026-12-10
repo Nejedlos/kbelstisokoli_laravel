@@ -234,8 +234,6 @@
 
     <x-back-to-top />
 
-    <livewire:sync-status-bar />
-
     @livewireScripts
     @if(isset($footer_code))
         {!! $footer_code !!}

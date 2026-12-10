@@ -12,27 +12,27 @@ class ExternalImportRunPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->can('manage_advanced_settings');
+        return $user->can('manage_stats');
     }
 
     public function view(User $user, ExternalImportRun $externalImportRun): bool
     {
-        return $user->can('manage_advanced_settings');
+        return $user->can('manage_stats');
     }
 
     public function create(User $user): bool
     {
-        return $user->can('manage_advanced_settings');
+        return $user->can('manage_stats') && $user->can('manage_advanced_settings');
     }
 
     public function update(User $user, ExternalImportRun $externalImportRun): bool
     {
-        return $user->can('manage_advanced_settings');
+        return $user->can('manage_stats') && $user->can('manage_advanced_settings');
     }
 
     public function delete(User $user, ExternalImportRun $externalImportRun): bool
     {
-        return $user->can('manage_advanced_settings');
+        return $user->can('manage_stats') && $user->can('manage_advanced_settings');
     }
 
     /**

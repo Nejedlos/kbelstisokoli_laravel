@@ -2,9 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\ExternalImportRun;
-use App\Models\Season;
 use App\Models\User;
+use App\Services\Stats\Sync\PlayerSyncBatch;
 use App\Services\Stats\Sync\PlayerSyncService;
 use Illuminate\Console\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
@@ -32,7 +31,7 @@ class StatsSyncPlayersCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(PlayerSyncService $syncService)
+    public function handle(PlayerSyncService $syncService, PlayerSyncBatch $batch)
     {
         set_time_limit(0); // Pro hromadnou synchronizaci historie vypneme časový limit procesu
         $this->info('Zahajuji synchronizaci detailů hráčů...');
@@ -68,15 +67,13 @@ class StatsSyncPlayersCommand extends Command
 
         $this->info("Nalezeno {$users->count()} hráčů k synchronizaci.");
 
-        // Vytvoření hlavního běhu pro UI
-        $mainRun = ExternalImportRun::start(
-            'czbasketball',
-            Season::where('is_active', true)->first()?->id ?? 0,
-            $this->option('team_id'),
-            $this->option('excesive') ? 'player_sync_excesive' : 'player_sync_batch',
-            null
-        );
-        $mainRun->update(['total_count' => $users->count()]);
+        $mainRun = $batch->start($this->option('team_id'), $this->option('excesive'));
+        if (! $mainRun) {
+            $this->warn(__('admin.resources.external_import_run.messages.batch_running'));
+
+            return self::SUCCESS;
+        }
+        $mainRun->updateProgress(0, $users->count());
 
         // Podpora pro signály
         if (function_exists('pcntl_signal')) {
@@ -110,8 +107,8 @@ class StatsSyncPlayersCommand extends Command
         $currentIndex = 0;
         foreach ($users as $user) {
             // Kontrola, zda nebyl běh zrušen z UI
-            if ($mainRun->refresh()->status === 'cancelled') {
-                $logSection->writeln('<fg=yellow>Synchronizace byla zrušena uživatelem.</>');
+            if ($mainRun->wasInterrupted()) {
+                $logSection->writeln('<fg=yellow>'.__('admin.resources.external_import_run.messages.interrupted').'</>');
                 break;
             }
 
@@ -174,6 +171,12 @@ class StatsSyncPlayersCommand extends Command
             'skipped_count' => $skippedCount,
             'failed_count' => $users->count() - $successCount - $skippedCount,
         ]);
+
+        if ($mainRun->refresh()->status !== 'success') {
+            $this->warn(__('admin.resources.external_import_run.messages.interrupted'));
+
+            return self::SUCCESS;
+        }
 
         $this->info('Synchronizace dokončena.');
         $this->line("<fg=green>Úspěšně: {$successCount}</>");

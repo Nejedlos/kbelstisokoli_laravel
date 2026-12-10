@@ -12,6 +12,12 @@ class EnsureTwoFactorEnabled
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // The Livewire transport can contain several components. Livewire runs
+        // these checks per verified snapshot using its original route.
+        if ($request->routeIs('*livewire.update')) {
+            return $next($request);
+        }
+
         $user = $request->user();
         $twoFactor = app(TwoFactorService::class);
 
@@ -25,7 +31,7 @@ class EnsureTwoFactorEnabled
             return $next($request);
         }
 
-        if ($request->isMethod('GET')) {
+        if (request()->isMethod('GET')) {
             AuthRedirect::storeIntendedUrl($request->fullUrl());
         }
 

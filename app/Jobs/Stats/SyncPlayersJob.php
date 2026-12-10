@@ -2,9 +2,8 @@
 
 namespace App\Jobs\Stats;
 
-use App\Models\ExternalImportRun;
-use App\Models\Season;
 use App\Models\User;
+use App\Services\Stats\Sync\PlayerSyncBatch;
 use App\Services\Stats\Sync\PlayerSyncService;
 use App\Services\Support\ConsoleService;
 use Illuminate\Bus\Queueable;
@@ -35,7 +34,6 @@ class SyncPlayersJob implements ShouldQueue
     public function handle(PlayerSyncService $syncService): void
     {
         ConsoleService::log('Spouštím hromadnou synchronizaci hráčů...');
-        ConsoleService::resetStop();
 
         $query = User::query();
 
@@ -44,18 +42,18 @@ class SyncPlayersJob implements ShouldQueue
             $q->where('source_key', 'czbasketball');
         });
 
-        // Řadíme podle poslední aktualizace profilu (nejstarší první),
-        // aby restartovaný job nepokračoval vždy od stejných hráčů.
-        $query->leftJoin('player_profiles', 'users.id', '=', 'player_profiles.user_id')
-            ->orderBy('player_profiles.updated_at', 'asc')
-            ->select('users.*');
+        // A player can have historical profiles. Sort users without joining
+        // those rows so that each external identity is processed only once.
+        $query->withMin('playerProfiles as oldest_profile_updated_at', 'updated_at')
+            ->orderBy('oldest_profile_updated_at')
+            ->orderBy('users.id');
 
         if ($userId = ($this->options['user_id'] ?? null)) {
-            $query->where('id', $userId);
+            $query->where('users.id', $userId);
         }
 
         if ($teamId = ($this->options['team_id'] ?? null)) {
-            $query->whereHas('teams', function ($q) use ($teamId) {
+            $query->whereHas('playerProfiles.teams', function ($q) use ($teamId) {
                 $q->where('teams.id', $teamId);
             });
         }
@@ -70,17 +68,23 @@ class SyncPlayersJob implements ShouldQueue
 
         ConsoleService::log("Nalezeno {$users->count()} hráčů k synchronizaci.");
 
-        $seasonId = Season::where('is_active', true)->first()?->id ?? 0;
-        $batchRun = ExternalImportRun::start('czbasketball', $seasonId, $this->options['team_id'] ?? null, 'player_sync_batch', null);
+        $batchRun = app(PlayerSyncBatch::class)->start($this->options['team_id'] ?? null);
+        if (! $batchRun) {
+            ConsoleService::log(__('admin.resources.external_import_run.messages.batch_running'), 'warning');
+
+            return;
+        }
+
+        ConsoleService::resetStop();
         $batchRun->updateProgress(0, $users->count(), 'Inicializace hromadné synchronizace...');
 
         $successCount = 0;
         $currentIndex = 0;
         foreach ($users as $user) {
             $currentIndex++;
-            if (ConsoleService::isStopped() || $batchRun->isCancelled() || $batchRun->status === 'skipped') {
+            if (ConsoleService::isStopped() || $batchRun->wasInterrupted()) {
                 ConsoleService::log('Synchronizace přerušena (stop flag nebo zrušeno/přeskočeno uživatelem).', 'warning');
-                if ($batchRun->status === 'running') {
+                if (ConsoleService::isStopped()) {
                     $batchRun->cancel('Zrušeno uživatelem nebo stop flagem.');
                 }
                 break;
@@ -110,6 +114,8 @@ class SyncPlayersJob implements ShouldQueue
             'total_count' => $users->count(),
         ]);
 
-        ConsoleService::log("Synchronizace hráčů dokončena. Úspěšně: {$successCount}, Celkem: ".$users->count());
+        if ($batchRun->refresh()->status === 'success') {
+            ConsoleService::log("Synchronizace hráčů dokončena. Úspěšně: {$successCount}, Celkem: ".$users->count());
+        }
     }
 }

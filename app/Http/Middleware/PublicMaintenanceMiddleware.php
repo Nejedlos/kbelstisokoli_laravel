@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Auth\TwoFactorService;
 use App\Services\BrandingService;
 use Closure;
 use Illuminate\Http\Request;
@@ -17,15 +18,21 @@ class PublicMaintenanceMiddleware
     {
         $branding = app(BrandingService::class)->getSettings();
 
-        // Bypass pro adminy a oprávněné osoby (vidí web i během údržby)
-        if (auth()->check() && auth()->user()->canAccessAdmin()) {
+        if (! data_get($branding, 'maintenance_mode')) {
+            return $next($request);
+        }
+
+        if ($request->routeIs('public.home.today-events')) {
+            return response()->noContent()->header('Cache-Control', 'private, no-store');
+        }
+
+        $user = $request->user();
+        if ($user?->canAccessAdmin() && app(TwoFactorService::class)->canUseAuthenticatedFeatures($request, $user)) {
             return $next($request);
         }
 
         // Pokud je zapnutý maintenance mode, přesměrujeme všechny veřejné podstránky na úvodní stránku
-        if (data_get($branding, 'maintenance_mode') &&
-            $request->routeIs('public.*') &&
-            ! $request->routeIs('public.home')) {
+        if ($request->routeIs('public.*') && ! $request->routeIs('public.home')) {
 
             Log::info('PublicMaintenanceMiddleware.redirect', [
                 'path' => $request->path(),

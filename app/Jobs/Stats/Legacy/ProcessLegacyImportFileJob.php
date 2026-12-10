@@ -93,7 +93,7 @@ class ProcessLegacyImportFileJob implements ShouldQueue
 
             if ($existingFile) {
                 $file->update(['status' => 'skipped']);
-                $run->update(['status' => 'skipped', 'finished_at' => now()]);
+                $run->skip();
                 $this->updateBatchProgress($batch);
 
                 return;
@@ -167,11 +167,9 @@ class ProcessLegacyImportFileJob implements ShouldQueue
                 'warnings_count' => count($warnings),
             ]);
 
-            $run->update([
-                'status' => 'success',
+            $run->finish([
                 'extracted_count' => $totalImportedCount,
                 'imported_count' => $totalImportedCount,
-                'finished_at' => now(),
                 'metadata' => array_merge($run->metadata, ['warnings' => $warnings]),
             ]);
 
@@ -181,11 +179,7 @@ class ProcessLegacyImportFileJob implements ShouldQueue
                 'error_summary' => $e->getMessage(),
             ]);
 
-            $run->update([
-                'status' => 'failed',
-                'error_summary' => $e->getMessage(),
-                'finished_at' => now(),
-            ]);
+            $run->fail($e);
         }
 
         $this->updateBatchProgress($batch);

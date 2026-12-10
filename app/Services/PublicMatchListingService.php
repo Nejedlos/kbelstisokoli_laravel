@@ -19,7 +19,7 @@ class PublicMatchListingService
             ?? Season::query()->where('name', Season::getExpectedCurrentSeasonName())->first();
     }
 
-    public function forCurrentSeason(string $type = 'upcoming', int $limit = 5): Collection
+    public function forCurrentSeason(string $type = 'upcoming', int $limit = 5, bool $excludeToday = false): Collection
     {
         $season = $this->currentSeason();
 
@@ -43,7 +43,7 @@ class PublicMatchListingService
         } else {
             $query
                 ->whereNotIn('status', ['finished', 'played', 'completed', 'cancelled'])
-                ->where('scheduled_at', '>=', now()->subHours(3))
+                ->where('scheduled_at', '>=', $excludeToday ? today('Europe/Prague')->addDay() : now()->subHours(3))
                 ->orderBy('scheduled_at');
         }
 

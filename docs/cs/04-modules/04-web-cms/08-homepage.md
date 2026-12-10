@@ -86,3 +86,13 @@ Obsah je plně editovatelný z administrace Filamentu přes Builder v sekci "Str
 - `feat: implement new homepage content strategy and CZ/EN copy`
 - `fix: add SEO metadata for homepage`
 - `docs: document homepage redesign and content strategy`
+
+## Dnes v klubu
+
+Pod hlavním bannerem se v CMS i ve výchozí šabloně načítá společný denní přehled. Používá začátek akce v časové zóně Europe/Prague v intervalu od místní půlnoci do další půlnoci. Výpis zahrnuje tréninky s veřejně zobrazovaným týmem, zápasy přiřazené přes `team_id` nebo pivot a veřejné klubové akce. Vynechává zrušené a odložené zápasy. Společný termín se zobrazí jednou se všemi relevantními týmy. Bez položek je sekce skrytá. Úvodní přehled nejbližších akcí v banneru a výpis budoucích zápasů začínají od zítřka. Poslední výsledky zůstávají samostatným výpisem.
+
+U akcí s povolenou docházkou se zobrazují součty `confirmed`, `declined` a `maybe` z `planned_status` včetně nul. Přehled přenáší jen údaje z veřejného programu, součty a odkazy. Členové odpovídají přes samostatný odkaz **Moje docházka** na členský detail. Host použije stávající přihlášení s návratem na detail.
+
+HTML úvodní stránky obsahuje pouze místo pro přehled. Prohlížeč načte položky z `GET /dnes-v-klubu` a při otevřené stránce požadavek opakuje přibližně po 55 sekundách. Odpověď fragmentu má `Cache-Control: private, no-store` a obchází celostránkovou cache včetně primingu. Fragment se načítá bez cookies a bez webové relace. Jazyk předává úvodní stránka v URL. Pravidelné načtení proto nepoužívá CSRF token z cachovaného HTML a neposouvá platnost relace.
+
+Po nasazení ověřte v běžném anonymním okně viditelnost bloku, správné odkazy a aktualizaci součtů po testovací změně odpovědi. Ověřte také cache hit úvodní stránky a čerstvou odpověď fragmentu v síťovém panelu prohlížeče.

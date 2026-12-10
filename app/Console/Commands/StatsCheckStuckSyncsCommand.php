@@ -12,7 +12,7 @@ class StatsCheckStuckSyncsCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'stats:check-stuck-syncs {--minutes=30 : Po kolika minutách bez aktualizace je běh považován za zaseknutý}';
+    protected $signature = 'stats:check-stuck-syncs {--minutes='.ExternalImportRun::STUCK_AFTER_MINUTES.' : Po kolika minutách bez aktualizace je běh považován za zaseknutý}';
 
     /**
      * The console command description.
@@ -27,27 +27,22 @@ class StatsCheckStuckSyncsCommand extends Command
     public function handle()
     {
         $minutes = (int) $this->option('minutes');
+        if ($minutes < 1) {
+            $this->error('Práh neaktivity musí být alespoň jedna minuta.');
+
+            return self::INVALID;
+        }
+
         $this->info("Kontroluji synchronizace, které se nepohnuly déle než {$minutes} minut...");
-
-        $staleRuns = ExternalImportRun::where('status', 'running')
-            ->where('updated_at', '<', now()->subMinutes($minutes))
-            ->get();
-
-        if ($staleRuns->isEmpty()) {
-            $this->info('Nenalezeny žádné zaseknuté synchronizace.');
-
-            return self::SUCCESS;
+        $markedCount = 0;
+        foreach (ExternalImportRun::inactive($minutes)->lazyById() as $run) {
+            if ($run->markAsStuck()) {
+                $markedCount++;
+                $this->line("Běh #{$run->id} ({$run->source_key}/{$run->run_type}) označen jako stuck.");
+            }
         }
 
-        $this->warn("Nalezeno {$staleRuns->count()} potenciálně zaseknutých běhů.");
-
-        foreach ($staleRuns as $run) {
-            $this->line("- Běh ID: {$run->id}, Zdroj: {$run->source_key}, Typ: {$run->run_type}, Poslední aktivita: {$run->updated_at}");
-            $run->markAsStuck();
-            $this->info("  -> Označeno jako 'stuck'.");
-        }
-
-        $this->info('Hotovo.');
+        $this->info("Označeno běhů: {$markedCount}.");
 
         return self::SUCCESS;
     }

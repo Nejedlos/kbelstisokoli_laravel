@@ -66,6 +66,7 @@
             </p>
         </div>
 
+        @can('manage_stats')
         {{-- Zaseknuté Importy --}}
         <div class="bg-white rounded-2xl p-5 border border-gray-200/60 shadow-sm hover:shadow-md transition-shadow">
             <div class="flex items-center justify-between mb-4">
@@ -129,6 +130,8 @@
                 {{ __('admin/system-console.diagnostics.kpi.stale_desc') }}
             </p>
         </div>
+
+        @endcan
 
         {{-- Čištění tabulek --}}
         <div class="bg-white rounded-2xl p-5 border border-gray-200/60 shadow-sm hover:shadow-md transition-shadow">
@@ -337,7 +340,6 @@
                                         loading = true;
                                         if (['stats:sync-players', 'stats:sync-team-season', 'stats:import', 'app:sync-player-photos', 'stats:sync-match-detail', 'stats:sync-team-page'].includes('{{ $cmdKey }}')) {
                                             setTimeout(() => {
-                                                $dispatch('sync-started');
                                                 $dispatch('loading-stop');
                                             }, 500);
                                         }

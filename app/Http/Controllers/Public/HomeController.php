@@ -4,16 +4,19 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Page;
+use App\Services\Auth\TwoFactorService;
 use App\Services\BrandingService;
 use App\Services\PublicMatchListingService;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function __invoke(BrandingService $brandingService, PublicMatchListingService $matchListingService): View
+    public function __invoke(Request $request, BrandingService $brandingService, PublicMatchListingService $matchListingService): View
     {
         $branding = $brandingService->getSettings();
-        $isAdmin = auth()->check() && auth()->user()->canAccessAdmin();
+        $user = $request->user();
+        $isAdmin = $user?->canAccessAdmin() && app(TwoFactorService::class)->canUseAuthenticatedFeatures($request, $user);
 
         // 1. Priorita: Manuálně zapnutý režim přípravy v administraci (bypass pro adminy)
         if (data_get($branding, 'maintenance_mode') && ! $isAdmin) {

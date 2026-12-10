@@ -49,7 +49,7 @@ class ExternalStatsSyncService
     {
         $parentRun = isset($options['parent_run_id']) ? ExternalImportRun::find($options['parent_run_id']) : null;
 
-        if (ConsoleService::isStopped() || ($parentRun && ($parentRun->isCancelled() || $parentRun->status === 'skipped'))) {
+        if (ConsoleService::isStopped() || ($parentRun && $parentRun->wasInterrupted())) {
             ConsoleService::log('Synchronizace týmu přeskočena (STOP flag nebo zrušeno/přeskočeno).', 'warning');
 
             return;
@@ -161,14 +161,14 @@ class ExternalStatsSyncService
         }
 
         try {
-            if (ConsoleService::isStopped() || $run->isCancelled() || $run->status === 'skipped') {
+            if (ConsoleService::isStopped() || $run->wasInterrupted()) {
                 throw new \Exception('Synchronizace soupisky zastavena uživatelem.');
             }
 
             $run->updateMetadata(['url' => $config->team_season_url]);
             $html = $this->fetcher->fetch($config->team_season_url, $run);
 
-            if (ConsoleService::isStopped() || $run->isCancelled() || $run->status === 'skipped') {
+            if (ConsoleService::isStopped() || $run->wasInterrupted()) {
                 throw new \Exception('Synchronizace soupisky zastavena uživatelem po stažení HTML.');
             }
 
@@ -364,7 +364,7 @@ class ExternalStatsSyncService
             $run->updateMetadata(['url' => $config->matches_list_url]);
             $html = $this->fetcher->fetch($config->matches_list_url, $run);
 
-            if (ConsoleService::isStopped() || $run->isCancelled() || $run->status === 'skipped') {
+            if (ConsoleService::isStopped() || $run->wasInterrupted()) {
                 throw new \Exception('Synchronizace seznamu zápasů zastavena uživatelem po stažení HTML.');
             }
 
@@ -681,7 +681,7 @@ class ExternalStatsSyncService
         $parentRunId = $options['parent_run_id'] ?? null;
         $parentRun = $parentRunId ? ExternalImportRun::find($parentRunId) : null;
 
-        if (ConsoleService::isStopped() || ($parentRun && ($parentRun->isCancelled() || $parentRun->status === 'skipped'))) {
+        if (ConsoleService::isStopped() || ($parentRun && $parentRun->wasInterrupted())) {
             // Log::info('syncMatchDetail přeskočen - STOP flag nebo zrušeno/přeskočeno');
             return;
         }
@@ -734,7 +734,7 @@ class ExternalStatsSyncService
         try {
             $html = $this->fetcher->fetch($url, $run);
 
-            if (ConsoleService::isStopped() || $run->isCancelled() || $run->status === 'skipped' || ($parentRun && ($parentRun->isCancelled() || $parentRun->status === 'skipped'))) {
+            if (ConsoleService::isStopped() || $run->wasInterrupted() || ($parentRun && $parentRun->wasInterrupted())) {
                 throw new \Exception('Synchronizace detailu zápasu zastavena uživatelem po stažení HTML.');
             }
 
