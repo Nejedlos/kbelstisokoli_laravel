@@ -42,6 +42,8 @@ V poli `metadata` modelu `ExternalImportRun` se ukládají doplňkové informace
 
 Při selhání (`failed`) se do `error_summary` ukládá text výjimky nebo popis chyby.
 
+Pokud párování hráče v boxscore ukazuje na chybějící účet, jiný typ entity nebo více účtů, import zapíše upozornění a uloží řádek pod jménem ze zdroje bez vazby na účet. Takový řádek nevstupuje do osobních souhrnů ani do automatických pokut. Správnou vazbu lze doplnit v párování hráčů.
+
 ## 4. Průběh a opuštěné běhy
 
 Průběh, poslední změnu i původní záznamy najdete v administraci v **Statistiky a data → Externí statistiky → Historie importů** (`/admin/external-import-runs`). Seznam a detail vyžadují `manage_stats`. Seznam se obnovuje po pěti sekundách. Běžící položku lze zrušit a u podporovaného typu přeskočit. Běžící proces ukončí práci při další kontrole stavu.

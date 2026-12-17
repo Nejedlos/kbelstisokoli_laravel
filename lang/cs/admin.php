@@ -290,6 +290,7 @@ return [
             ],
             'messages' => [
                 'batch_running' => 'Synchronizace hráčů už běží. Další dávka se nespustila.',
+                'invalid_boxscore_player_mapping' => 'Neplatné nebo nejednoznačné párování hráče ČBF (ID :id). Řádek statistik byl uložen pod jménem ze zdroje, bez vazby na účet.',
                 'interrupted' => 'Synchronizace byla přerušena.',
                 'stale' => 'Běh byl označen jako opuštěný. Od poslední kontroly kandidáta nepřibyla žádná aktivita.',
                 'cancelled' => 'Zrušeno',

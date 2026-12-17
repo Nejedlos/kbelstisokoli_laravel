@@ -33,6 +33,8 @@ Někdy synchronizace narazí na problém:
 - **Jméno nesouhlasí:** Hráč je u nás veden jinak než v ČBF (např. diakritika). Systém nahlásí "Mismatch" a vy musíte ručně potvrdit, že jde o stejnou osobu.
 - **Duplicitní ID:** Dva hráči mají stejné externí ID. To je kritická chyba, kterou je nutné opravit v detailu uživatele.
 
+Pokud historie importu hlásí neplatné nebo nejednoznačné párování hráče v boxscore, jeho statistika zůstane v zápase pod jménem ze zdroje. Správný účet přiřaďte v sekci **Párování**. Do té doby se řádek nepoužije pro osobní statistiky ani automatické pokuty.
+
 ### Manuální vynucení synchronizace
 Pokud potřebujete data hned (např. po skončení důležitého zápasu):
 1. Přejděte do sekce **Externí zdroje**.

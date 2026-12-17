@@ -185,20 +185,14 @@ class StatisticSyncService
                 $externalPlayerId = $row->metadata['external_player_id'] ?? $row->playerId;
                 $playerName = $row->rowLabel;
 
-                // Párování hráče
-                $playerId = $this->findInternalPlayerId($externalPlayerId, $match->season_id, 'czbasketball');
-
-                // Ghost hráč creation logic
-                if (! $playerId && $externalPlayerId && $playerName && ($options['allow_player_creation'] ?? true)) {
-                    $config = ExternalTeamSeasonConfig::where('team_id', $teamId)
-                        ->where('season_id', $match->season_id)
-                        ->first();
-
-                    if ($config) {
-                        $user = $this->ensureUserExists($externalPlayerId, $playerName, $config);
-                        $playerId = $user->id;
-                    }
-                }
+                $playerId = $this->resolveBoxscorePlayerId(
+                    $externalPlayerId,
+                    $playerName,
+                    $teamId,
+                    $match->season_id,
+                    $options['allow_player_creation'] ?? true,
+                    $run,
+                );
 
                 $attributes = [
                     'statistic_set_id' => $set->id,
@@ -321,44 +315,60 @@ class StatisticSyncService
         return $isOurTeam;
     }
 
-    /**
-     * Zajistí existenci uživatele pro externí ID (včetně vytvoření ghosta).
-     */
-    protected function ensureUserExists(string $externalId, string $name, ExternalTeamSeasonConfig $config): User
-    {
-        // Zkusíme najít mapping
-        $mapping = ExternalEntityMapping::where([
-            'source_key' => $config->source_key,
-            'entity_type' => 'player',
-            'external_id' => $externalId,
-        ])->first();
-
-        if ($mapping && $mapping->internal_id) {
-            return User::findOrFail($mapping->internal_id);
-        }
-
-        // Použijeme RosterSyncService pro vytvoření (původně přes reflexi, nyní public)
-        return app(RosterSyncService::class)
-            ->findOrCreateUserForExternalPlayer($externalId, $name, $config);
-    }
-
-    /**
-     * Najde interní ID uživatele podle externího ID a sezóny.
-     */
-    protected function findInternalPlayerId(?string $externalId, int $seasonId, string $sourceKey): ?int
-    {
+    private function resolveBoxscorePlayerId(
+        ?string $externalId,
+        ?string $playerName,
+        int $teamId,
+        int $seasonId,
+        bool $allowPlayerCreation,
+        ?ExternalImportRun $run,
+    ): ?int {
         if (! $externalId) {
             return null;
         }
 
-        // Hledáme v mapování (které plní RosterSyncService)
-        $mapping = ExternalEntityMapping::where([
-            'source_key' => $sourceKey,
+        $mappings = ExternalEntityMapping::where([
+            'source_key' => 'czbasketball',
             'entity_type' => 'player',
             'external_id' => $externalId,
-        ])->first();
+        ])->whereNotNull('internal_id')->get(['internal_id', 'internal_type']);
 
-        return $mapping?->internal_id;
+        if ($mappings->isNotEmpty()) {
+            $userTypes = [User::class, (new User)->getMorphClass()];
+            $userIds = $mappings->pluck('internal_id')->unique();
+            if ($userIds->count() === 1 && $mappings->every(fn ($mapping) => in_array($mapping->internal_type, $userTypes, true))) {
+                // Keep the referenced user available until the statistics transaction commits.
+                $userId = User::whereKey($userIds->first())->sharedLock()->value('id');
+                if ($userId !== null) {
+                    return (int) $userId;
+                }
+            }
+
+            $run?->addLog(
+                'warning',
+                message: __('admin.resources.external_import_run.messages.invalid_boxscore_player_mapping', ['id' => $externalId]),
+            );
+
+            return null;
+        }
+
+        if (! $allowPlayerCreation || ! $playerName) {
+            return null;
+        }
+
+        $config = ExternalTeamSeasonConfig::where([
+            'team_id' => $teamId,
+            'season_id' => $seasonId,
+            'source_key' => 'czbasketball',
+        ])->first();
+        if (! $config) {
+            return null;
+        }
+
+        $user = app(RosterSyncService::class)->findOrCreateUserForExternalPlayer($externalId, $playerName, $config);
+        $userId = User::whereKey($user->getKey())->sharedLock()->value('id');
+
+        return $userId === null ? null : (int) $userId;
     }
 
     /**

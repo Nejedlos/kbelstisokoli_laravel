@@ -129,6 +129,7 @@ return [
             ],
             'messages' => [
                 'batch_running' => 'Player sync is already running. A second batch was skipped.',
+                'invalid_boxscore_player_mapping' => 'Invalid or ambiguous ČBF player mapping (ID :id). The statistics row was saved under the source name without linking it to an account.',
                 'interrupted' => 'The sync was interrupted.',
                 'stale' => 'The run was marked as stuck. Activity did not change after it was selected for review.',
                 'cancelled' => 'Cancelled',
